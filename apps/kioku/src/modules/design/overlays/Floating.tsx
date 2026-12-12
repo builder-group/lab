@@ -201,7 +201,8 @@ export const Floating: React.FC = () => (
 				<AlertExample
 					trigger="Remove sorting"
 					title="Would you like to remove sorting?"
-					actions={[{ label: 'Remove', isDestructive: true }]}
+					message="The rows then stay in the order you drag them to."
+					actions={[{ label: 'Remove' }]}
 					cancelLabel="Don't remove"
 				/>
 			</Row>

@@ -74,7 +74,8 @@ export function useRowOrder(view: TView, views: TViews | null, query: RowQuery):
 		<Alert
 			open={asking != null}
 			title="Would you like to remove sorting?"
-			actions={[{ label: 'Remove', isDestructive: true, onAction: () => answer(true) }]}
+			message="The rows then stay in the order you drag them to."
+			actions={[{ label: 'Remove', onAction: () => answer(true) }]}
 			cancelLabel="Don't remove"
 			onCancel={() => answer(false)}
 		/>
