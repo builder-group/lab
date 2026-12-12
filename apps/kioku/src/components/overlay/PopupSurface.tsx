@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { OVERLAY_SURFACE, useComposedRef } from '../internal';
+import { OVERLAY_SURFACE, PopupPlace, useComposedRef } from '../internal';
 import { cn, useWholeRowLists, wholeRowsHeight } from '../lib';
 import { usePortalContainer } from './portal-container';
 
@@ -76,7 +76,7 @@ export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 			style={room != null && wholeRows != null ? { ...style, maxHeight: wholeRows } : style}
 			{...rest}
 		>
-			{children}
+			<PopupPlace>{children}</PopupPlace>
 		</div>
 	);
 	return placement === 'fixed' ? createPortal(surface, container ?? document.body) : surface;

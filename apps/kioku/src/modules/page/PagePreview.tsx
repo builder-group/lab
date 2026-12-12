@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { PopupSurface } from '@/components';
+import { AnchoredCard } from '@/components';
 import { commands, type PageGlimpse } from '@/environment';
 import { cn } from '@/lib';
 import { PAGE_PREVIEW_CARD, type TPagePreviewAt, type TPagePreviewProps } from '../editor';
@@ -9,58 +9,63 @@ import { PageIcon, pagePlace, useShownTitle, useWorkspace } from '../workspace';
 /**
  * Notion's preview of a page, under a link to it while the pointer rests there: the page's icon, where it is, its
  * title and a glimpse of its first lines, or for a link to a block that block's. A click opens the page as the link
- * does. Rust reads the glimpse, `commands.pageGlimpse`; a link that names no one page shows none.
+ * does. Rust reads the glimpse, `commands.pageGlimpse`; a link that names no one page shows none. The library's
+ * `AnchoredCard` places it under the link's text, inside the content area sideways and above the link only without
+ * room below, while `PagePreviewCx` says when it shows and holds it.
  */
 export const PagePreview: React.FC<TPagePreviewProps> = (props) => {
 	const { preview, pagePath } = props;
 	const shown = useFeatureState(preview.$shown);
-	if (shown == null) {
+	// The link shown last, kept while its card fades out
+	const [last, setLast] = React.useState<TPagePreviewAt | null>(shown);
+	if (shown != null && shown !== last) {
+		setLast(shown);
+	}
+	const at = shown ?? last;
+	if (at == null) {
 		return null;
 	}
 	return (
 		<PreviewCard
-			key={`${shown.link}:${String(shown.line.left)}:${String(shown.line.top)}`}
+			key={`${at.link}:${String(at.line.left)}:${String(at.line.top)}`}
 			preview={preview}
 			pagePath={pagePath}
-			shown={shown}
+			shown={at}
+			isOpen={shown != null}
+			onClosed={() => setLast(null)}
 		/>
 	);
 };
 
-const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (props) => {
-	const { preview, pagePath, shown } = props;
+const PreviewCard: React.FC<
+	TPagePreviewProps & { shown: TPagePreviewAt; isOpen: boolean; onClosed: () => void }
+> = (props) => {
+	const { preview, pagePath, shown, isOpen, onClosed } = props;
 	const glimpse = useGlimpse(pagePath, shown.link);
-	const ref = React.useRef<HTMLDivElement>(null);
-	const [place, setPlace] = React.useState<{ top: number; left: number } | null>(null);
-
-	// Under the link, inside the content area sideways, and above it only without room below
-	React.useLayoutEffect(() => {
-		const element = ref.current;
-		if (element == null || glimpse == null) {
-			return;
-		}
-		const { line, bounds } = shown;
-		const below = line.bottom + GAP;
-		const isBelow = below + element.offsetHeight <= window.innerHeight;
-		setPlace({
-			top: isBelow ? below : line.top - GAP - element.offsetHeight,
-			left: Math.max(bounds.left, Math.min(line.left, bounds.right - element.offsetWidth))
-		});
-	}, [shown, glimpse]);
-
+	const { line, bounds } = shown;
+	// The link's text, and the content area it stays inside sideways, the window's height for room above and below
+	const anchor = React.useMemo(
+		() => ({
+			getBoundingClientRect: () =>
+				DOMRect.fromRect({ x: line.left, y: line.top, width: 0, height: line.bottom - line.top })
+		}),
+		[line]
+	);
+	const boundary = React.useMemo(
+		() => ({ x: bounds.left, y: 0, width: bounds.right - bounds.left, height: window.innerHeight }),
+		[bounds]
+	);
 	if (glimpse == null) {
 		return null;
 	}
 	return (
-		<PopupSurface
-			ref={ref}
-			placement="fixed"
-			layer="overlay"
-			role="dialog"
-			aria-label="Page preview"
+		<AnchoredCard
+			open={isOpen}
+			anchor={anchor}
+			boundary={boundary}
+			onClosed={onClosed}
 			data-block-chrome=""
 			{...{ [PAGE_PREVIEW_CARD]: '' }}
-			style={place ?? { top: shown.line.bottom, left: shown.line.left, visibility: 'hidden' }}
 			onPointerEnter={() => preview.hold()}
 			onPointerLeave={() => preview.release()}
 			// The editor keeps its focus and selection
@@ -77,7 +82,7 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 					{glimpse.lines.join('\n')}
 				</p>
 			) : null}
-		</PopupSurface>
+		</AnchoredCard>
 	);
 };
 
@@ -131,5 +136,3 @@ export const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props
 		</>
 	);
 };
-
-const GAP = 4;

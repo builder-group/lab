@@ -3,6 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
+import { PopupPlace } from '../internal';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { dialogFocusIn, RememberFocus, useFocusReturn } from './focus-return';
@@ -41,7 +42,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 					{...rest}
 				>
 					<RememberFocus onOpen={focusReturn.remember} />
-					{children}
+					<PopupPlace>{children}</PopupPlace>
 				</DialogPrimitive.Popup>
 			</DialogPrimitive.Viewport>
 		</DialogPrimitive.Portal>

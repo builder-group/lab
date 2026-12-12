@@ -346,6 +346,37 @@ test.describe('code toolbar', () => {
 				.getByRole('option', { name: 'Copy code' })
 		).toBeVisible();
 	});
+
+	test('should be one Tab stop whose arrows move among its tools, and leave the caret where it was on a click', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Content', 'Before\n\n```python\nprint(1)\n```\n');
+		const code = block(page, 'code');
+		const toolbar = code.getByRole('toolbar', { name: 'Block tools' });
+		const language = toolbar.getByRole('combobox', { name: 'Language' });
+		const copy = toolbar.getByRole('button', { name: 'Copy code' });
+		const more = toolbar.getByRole('button', { name: 'More actions' });
+
+		// A click on a tool leaves the caret in the code
+		await code.locator('code').click();
+		await copy.click();
+		await expect(editor(page)).toBeFocused();
+
+		// One of its tools takes Tab, and ← and → move among them, round from the last to the first
+		await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
+		await language.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(copy).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(more).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(language).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await expect(more).toBeFocused();
+		await expect(more).toHaveAttribute('tabindex', '0');
+		await expect(toolbar.locator('[tabindex="0"]')).toHaveCount(1);
+	});
 });
 
 test.describe('columns', () => {
