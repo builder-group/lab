@@ -91,13 +91,15 @@ function bars(points) {
 	svg.append(element('line', { x1: 0, y1: height, x2: width, y2: height, class: 'chart-axis' }));
 	points.forEach((point, i) => {
 		const h = (point.value / most) * (height - 14);
+		const barWidth = Math.min(step * 0.6, 56);
 		const bar = element('rect', {
-			x: i * step + step * 0.15,
+			x: i * step + (step - barWidth) / 2,
 			y: height - h,
-			width: step * 0.7,
+			width: barWidth,
 			height: h,
-			rx: 3,
-			fill: color(0)
+			rx: 4,
+			fill: color(0),
+			'fill-opacity': 0.85
 		});
 		bar.append(Object.assign(element('title', {}), { textContent: `${point.label}: ${format(point.value)}` }));
 		const label = element('text', { x: i * step + step / 2, y: height + 14, 'text-anchor': 'middle' });
