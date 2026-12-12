@@ -12,6 +12,8 @@
 //! see [`Ctx::definitions`], and empty lines, see [`Ctx::with_empty_lines`]. Neither moves a block's boundary.
 
 mod compat;
+#[cfg(test)]
+mod conformance;
 mod definition;
 mod inline;
 
@@ -784,7 +786,7 @@ impl<'t> Ctx<'t> {
                 let mut content = self.inlines(node);
                 let (attrs, anchor) = self.lead_tail(&mut content);
                 // comrak keeps the spaces after a to-do's `[ ]` beyond the first; a paragraph never starts with any
-                let lead = trim_leading_space(&mut content);
+                let lead = trim_leading_space(&mut content, self.text);
                 return Block {
                     span: Span::new(span.start + lead, span.end),
                     kind: BlockKind::Paragraph {
@@ -1158,8 +1160,9 @@ fn html_text(literal: &str) -> String {
     out
 }
 
-/// Drops spaces and tabs from the start of the first text node, and returns how many bytes it dropped
-fn trim_leading_space(content: &mut Vec<Inline>) -> usize {
+/// Drops spaces and tabs written as themselves from the start of the first text node, and returns how many bytes it
+/// dropped. One written as an entity, `&#9;`, is text.
+fn trim_leading_space(content: &mut Vec<Inline>, source: &str) -> usize {
     let Some(Inline {
         span,
         kind: crate::ast::InlineKind::Text { text },
@@ -1167,7 +1170,11 @@ fn trim_leading_space(content: &mut Vec<Inline>) -> usize {
     else {
         return 0;
     };
-    let lead = text.len() - text.trim_start_matches([' ', '\t']).len();
+    let lead = text
+        .bytes()
+        .zip(source[span.start..].bytes())
+        .take_while(|&(value, written)| value == written && matches!(value, b' ' | b'\t'))
+        .count();
     if lead == 0 {
         return 0;
     }
