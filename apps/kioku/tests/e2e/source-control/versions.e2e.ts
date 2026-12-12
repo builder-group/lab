@@ -543,7 +543,7 @@ test.describe('versions', () => {
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Errands', exact: true }) });
 		await clickOnHover(errands, errands.getByRole('button', { name: 'Discard changes' }));
-		const confirm = page.getByRole('dialog', { name: /^Delete Errands/ });
+		const confirm = page.getByRole('alertdialog', { name: /^Delete “Errands”/ });
 		await expect(confirm).toBeVisible();
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		expect(await workspace.exists('Errands.md')).toBe(true);
