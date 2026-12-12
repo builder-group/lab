@@ -157,7 +157,7 @@ These rules hold for frontmatter, Kioku's YAML files and the YAML of fenced bloc
 - **Keys** follow the same rules: `"Due date: final": 2026-12-04`.
 - **In double quotes,** only `"`, `\`, control characters and U+0085, U+2028 and U+2029 are escaped: `\"`, `\\`, `\t`, `\n`, else `\xNN` or `\uNNNN`. Everything else, emoji and other scripts included, is written as itself.
 - **Text with line endings** is a block scalar: `|-`, `|` when it ends in one line ending, or `|+` when it ends in more, with an indentation indicator, as `|2-`, when its first line starts with a space.
-- **Lists.** A list of page links, `order` and a new list in Kioku's YAML files are written one item per line. Any other list is written `[a, b]`. A reader reads either anywhere.
+- **Lists.** A list of page links, `order` and a new list in Kioku's YAML files are written one item per line, so a change of one item is one line, but for a property's `options` of names alone and a repeat's `on`, which are written `[a, b]`. Any other list is written `[a, b]`. A writer keeps the form of a list it changes. A reader reads either anywhere.
 - A key without a value is written `Due:`.
 - **Paths** in YAML, such as `icon`, `cover` or a block's `image`, are written as they are, never URL-escaped.
 
@@ -216,9 +216,14 @@ views:
 
   ```yaml
   page:
-    order: [Status, Due, Area]
-    hide_when_empty: [Due]
-    hide: [Area]
+    order:
+      - Status
+      - Due
+      - Area
+    hide_when_empty:
+      - Due
+    hide:
+      - Area
   ```
 
 - **Editing.** A writer changes only the lines of what changes: a new filter is its own few lines, and every other line, comments, key order, quotes and list style included, stays as written.
@@ -372,7 +377,9 @@ views:
     group_by:
       property: Bundle
       hide_empty: true
-    columns: [Status, Priority]
+    columns:
+      - Status
+      - Priority
     widths:
       title: 280
     calculate:
@@ -381,9 +388,13 @@ views:
     type: board
     group_by:
       property: Status
-      hide: [Done, null]
+      hide:
+        - Done
+        - null
     sub_group_by: Area
-    order: [fix-the-gate, order-tiles]
+    order:
+      - fix-the-gate
+      - order-tiles
 ```
 
 A page shows a database, or views of its own with these keys, through a view block, the [body spec's](../kioku-markdown/SPEC.md#104-view) section 10.4.
@@ -503,7 +514,10 @@ name: Garden notes
 favorites:
   - garden-plan
   - projects
-order: [garden-plan, projects, archive]
+order:
+  - garden-plan
+  - projects
+  - archive
 properties:
   - name: Due
     type: date

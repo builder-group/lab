@@ -223,7 +223,7 @@ link-block = ( "[" , [ title ] , "](" , address , [ " " , '"' , description , '"
 <a id="ex-bookmark"></a>
 
 ```md
-[Council Tax](https://www.gov.uk/council-tax "Bands and how to pay") {show=card image="lisbon/gov.uk council-tax.png" caption="For the new flat"}
+[Council Tax](https://www.gov.uk/council-tax "Bands and how to pay") {show=card image="lisbon/council-tax.png" caption="For the new flat"}
 
 https://www.gov.uk/bank-holidays {show=card}
 ```
