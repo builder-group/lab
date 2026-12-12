@@ -103,7 +103,8 @@ pub struct CreatePageArgs {
     pub path: Option<String>,
     /// A database folder, to add a row
     pub database: Option<String>,
-    /// The row's title, which names its file as the app names pages: characters such as / or : become spaces
+    /// The page's title, written as `title:`. With database, it also names the row's file as the app names pages:
+    /// characters such as / or : become spaces. The answer names the file made.
     pub title: Option<String>,
     pub properties: Option<Map<String, Value>>,
     /// Markdown below the properties
@@ -727,9 +728,9 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         ));
     }
     let is_page = is_page(&path);
-    if !is_page && args.properties.is_some() {
+    if !is_page && (args.properties.is_some() || args.title.is_some()) {
         return Err(format!(
-            "{path} is a YAML file, not a page: give its whole text as body, without properties"
+            "{path} is a YAML file, not a page: give its whole text as body, without properties or title; a database's title is `title:` in it"
         ));
     }
     let body = args.body.unwrap_or_default();
@@ -744,21 +745,25 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         None if path == SETTINGS_FILE => with_version(body),
         None => body,
     };
-    // A page made for a title has it as `title:`, its first key
-    let text = match (&args.path, &args.title) {
-        (None, Some(title)) => title::with_title(&text, title, true)
+    // A page made with a title has it as `title:`, its first key, also one made at a path of its own
+    let text = match &args.title {
+        Some(title) => title::with_title(&text, title, true)
             .map_err(|refusal| format_words::refusal(refusal, &path))?,
-        _ => text,
+        None => text,
     };
     checks::check_markdown(&path, "", &text)?;
     check_views(root, &path, "", &text)?;
-    return write(
+    write(
         root,
         &author(agent, reason, args.summary),
         &path,
         text,
         Base::New,
-    );
+    )?;
+    // Named, since a row's file name is the app's slug of its title, which the agent didn't write
+    return Ok(format!(
+        "Made {path}. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
+    ));
 }
 
 pub fn create_from_template(
@@ -1216,9 +1221,10 @@ mod tests {
             reason: "Add the next book".to_string(),
             summary: None,
         };
-        create_page(root, &agent(), args).unwrap();
+        let answer = create_page(root, &agent(), args).unwrap();
 
-        // Named by a slug of its title, which it holds as `title:`
+        // Named by a slug of its title, which it holds as `title:`, and the answer names it
+        assert!(answer.starts_with("Made Reading list/piranesi.md."), "{answer}");
         let listed = list_pages(root, ListPagesArgs::default()).unwrap();
         assert!(listed.contains("Reading list/piranesi.md"));
         let page = read(root, "Reading list/piranesi.md");
@@ -1784,6 +1790,22 @@ mod tests {
         )
         .unwrap();
         create("Plans/v1.2", "Next steps\n").unwrap();
+        // A page at a path of its own keeps the title it was given, and the answer names the file
+        let titled = CreatePageArgs {
+            path: Some("Plans/trip".to_string()),
+            database: None,
+            title: Some("Coast trip".to_string()),
+            properties: None,
+            body: Some("Packing.\n".to_string()),
+            reason: "Set up".to_string(),
+            summary: None,
+        };
+        let answer = create_page(root, &agent(), titled).unwrap();
+        assert!(answer.starts_with("Made Plans/trip.md."), "{answer}");
+        assert_eq!(
+            fs_read(root, "Plans/trip.md"),
+            "---\ntitle: Coast trip\n---\nPacking.\n"
+        );
         let error = create("Notes.txt", "Plain\n").unwrap_err();
         assert!(
             error.contains("Notes.txt") && error.contains("kioku.yaml"),
