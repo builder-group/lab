@@ -23,6 +23,7 @@ pub use search::*;
 use entry::{delete_page, property_text, upsert_page, write_page, PageEntry};
 
 use crate::common::clock;
+use crate::common::timing::lap;
 use crate::environment::{events, log, workspace};
 use crate::modules::files::{self, fresh, fresh::Reader};
 use kioku_format::links::{self, Pages, Resolved};
@@ -78,6 +79,7 @@ pub fn read<T>(
     scope: Scope<'_>,
     work: impl FnOnce(&Connection) -> Result<T, String>,
 ) -> Result<T, String> {
+    let refreshing = lap("index: refresh");
     with_index(root, |conn| {
         return match scope {
             Scope::All => refresh(conn, root, None),
@@ -86,6 +88,7 @@ pub fn read<T>(
                 .try_for_each(|folder| refresh(conn, root, Some(folder))),
         };
     })?;
+    drop(refreshing);
     let readers = workspace::get(root).state::<IndexReaders>();
     let taken = readers
         .0
@@ -371,6 +374,7 @@ fn refresh_paths(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql)?;
     let mut written = Vec::new();
+    let mut is_changed = false;
     for path in paths {
         if files::is_hidden_path(path) {
             continue;
@@ -393,15 +397,17 @@ fn refresh_paths(
             .into_iter()
             .filter(|p| !on_disk.contains(p))
             .collect();
-        if !on_disk.contains(path) {
+        if !on_disk.contains(path) && indexed_stamp(&tx, path)?.is_some() {
             gone.push(path.clone());
         }
+        is_changed |= !gone.is_empty();
         for path in gone {
             delete_page(&tx, &path)?;
         }
         for path in on_disk {
             let Some(stamp) = fs::metadata(root.join(&path)).ok().map(|m| stamp_of(&m)) else {
                 delete_page(&tx, &path)?;
+                is_changed = true;
                 continue;
             };
             if indexed_stamp(&tx, &path)? == Some(stamp) {
@@ -412,12 +418,19 @@ fn refresh_paths(
                     upsert_page(&tx, &path, &text, stamp)?;
                     written.push(path);
                 }
-                Ok(None) => delete_page(&tx, &path)?,
+                Ok(None) => {
+                    delete_page(&tx, &path)?;
+                    is_changed = true;
+                }
                 Err(()) => {}
             }
         }
     }
-    relink(&tx)?;
+    // Only a page read or gone changes a title a link shows, as in `refresh_by_stamps`: a change the watcher named that
+    // the index already has, such as a database.yaml a view's sort was saved in, leaves the links as they are
+    if is_changed || !written.is_empty() {
+        relink(&tx)?;
+    }
     tx.commit().map_err(sql)?;
     let written: Vec<&str> = written.iter().map(String::as_str).collect();
     return created::fill(conn, root, &written);
