@@ -90,9 +90,7 @@ test.describe('apps', () => {
 		const header = appPage(page, 'example.habits');
 		await expect(header).toContainText('Habits');
 		await expect(header).toContainText('example.habits · Version 1.0.0 · Kioku');
-		await expect(page.locator('[data-app-state="asks"]')).toContainText(
-			'Needs your OK on this device'
-		);
+		await expect(page.locator('[data-app-state="asks"]')).toContainText('Needs your OK');
 		const adds = page.getByRole('region', { name: 'Adds' });
 		await expect(adds).toContainText('Habit heatmap');
 		await expect(adds).toContainText('/habit heatmap');

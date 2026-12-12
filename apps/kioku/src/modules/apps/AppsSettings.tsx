@@ -391,7 +391,7 @@ export function appStatus(app: AppInfo): TAppStatus {
 					? 'Updated, and asks for more'
 					: why === 'updated'
 						? 'Changed outside Kioku'
-						: 'Needs your OK on this device',
+						: 'Needs your OK',
 			detail:
 				why === 'widened'
 					? 'It stays off until you allow what is new below.'
