@@ -11,11 +11,13 @@ import { ToolbarItemsContext } from './toolbar-root';
  */
 export const PlainButton: React.FC<ButtonPrimitive.Props> = (props) => {
 	const isToolbarItem = React.use(ToolbarItemsContext);
-	return isToolbarItem ? (
-		<ToolbarPrimitive.Button render={renderPlainButton} {...props} />
-	) : (
-		<ButtonPrimitive render={renderPlainButton} {...props} />
-	);
+	if (isToolbarItem) {
+		// The toolbar alone decides which of its items Tab reaches, so a popup's trigger, such as a picker's that gives
+		// its trigger a tab index of its own, doesn't make a second stop
+		const { tabIndex: _tabIndex, ...item } = props;
+		return <ToolbarPrimitive.Button render={renderPlainButton} {...item} />;
+	}
+	return <ButtonPrimitive render={renderPlainButton} {...props} />;
 };
 
 /**
