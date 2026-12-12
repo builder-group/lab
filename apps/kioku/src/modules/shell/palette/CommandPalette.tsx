@@ -1,4 +1,4 @@
-import { useFeatureState } from 'feature-react/state';
+import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	Chip,
@@ -137,7 +137,7 @@ export function usePaletteQuery(
  */
 export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 	const { query, onQuery, shownQuery, scope, onRemoveScope, isSearching, onRun } = props;
-	const { renderPreview, noResults } = props;
+	const { renderPreview, noResults, onHighlight } = props;
 	const preview = useSearchPreview();
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const isTyped = shownQuery.trim() !== '';
@@ -165,6 +165,16 @@ export const PaletteView: React.FC<TPaletteViewProps> = (props) => {
 	});
 	const index = navigation.active;
 	const highlighted = items[index];
+	// The row the highlight stays on a moment, not each one typing passes, such as for its page to be read ahead of ↵
+	const tellHighlight = useEventCallback(() => {
+		if (highlighted != null) {
+			onHighlight?.(highlighted);
+		}
+	});
+	React.useEffect(() => {
+		const timer = window.setTimeout(tellHighlight, HIGHLIGHT_PAUSE_MS);
+		return () => window.clearTimeout(timer);
+	}, [highlighted?.id, tellHighlight]);
 
 	const run = (item: TItem | undefined, how: TRunHow): void => {
 		if (item == null) {
@@ -306,6 +316,8 @@ interface TPaletteViewProps {
 	onRun: (item: TItem, how: TRunHow) => void;
 	/** The highlighted row's preview, when it has one of its own, such as a page's; else its glimpse */
 	renderPreview?: (item: TItem, query: string) => React.ReactNode;
+	/** The highlighted row, once the highlight stayed on it a moment */
+	onHighlight?: (item: TItem) => void;
 	/** What shows when a typed query finds nothing */
 	noResults?: React.ReactNode;
 }
@@ -527,3 +539,6 @@ function wordStartRuns(text: string, positions: readonly number[]): number[] {
 	flush();
 	return kept;
 }
+
+// How long the highlight stays on a row before `onHighlight` hears of it
+const HIGHLIGHT_PAUSE_MS = 80;

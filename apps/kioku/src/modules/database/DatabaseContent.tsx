@@ -18,7 +18,7 @@ import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { LoadMoreRow, NewRow } from './rows/FootRow';
 import { keptPlace, listedCount, rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { isFilteredOut, renameRow, setRowValue } from './rows/rows';
+import { isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -153,7 +153,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		});
 	});
 	const onRename = useEventCallback(async (row: Row, title: TTypedTitle): Promise<void> => {
-		const write = tryOrTell("Couldn't rename the page", () => renameRow(workspace, row, title));
+		const write = tryOrTell("Couldn't rename the page", () =>
+			workspace.renameAsTyped(row.path, title)
+		);
 		await held.cx.write(row.path, write);
 	});
 	const onFocusRow = React.useCallback(
@@ -178,9 +180,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		);
 	}
 	if (page == null || shown == null) {
-		// The first query of a big database reads every row into the index
+		// The first query of a big database reads every row into the index. The line shows after a moment, so a quick
+		// read shows nothing.
 		return (
-			<p role="status" aria-busy="true" className="text-subtle mt-6 animate-pulse text-sm">
+			<p role="status" aria-busy="true" className="text-subtle animate-delayed-in mt-6 text-sm">
 				Loading pages…
 			</p>
 		);

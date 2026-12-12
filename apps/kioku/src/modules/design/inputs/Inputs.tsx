@@ -21,6 +21,9 @@ import {
 	Select,
 	Slider,
 	SliderEnds,
+	SortableHandle,
+	SortableItem,
+	SortableList,
 	SplitButton,
 	Switch,
 	SwitchMark,
@@ -31,12 +34,14 @@ import type { TCategoryContent } from '../categories';
 import { Buttons } from './Buttons';
 import { Fields } from './Fields';
 import { Pickers } from './Pickers';
+import { Sortables } from './Sortables';
 
 const Inputs: React.FC = () => (
 	<>
 		<Buttons />
 		<Fields />
 		<Pickers />
+		<Sortables />
 	</>
 );
 
@@ -68,6 +73,9 @@ export const INPUTS: TCategoryContent = {
 		SearchList,
 		Picker,
 		DragHandle,
-		GutterHint
+		GutterHint,
+		SortableList,
+		SortableItem,
+		SortableHandle
 	]
 };

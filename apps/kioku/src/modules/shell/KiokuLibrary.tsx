@@ -78,6 +78,16 @@ const LABELS: TLibraryLabels = {
 			'Symbols',
 			'Flags'
 		]
+	},
+	sortable: {
+		handle: (name) => `Move ${name}`,
+		instructions:
+			'Press Space to pick it up, the arrow keys to move it, Space to drop it, or Escape to put it back.',
+		itemInstructions: 'Press Option and an arrow key to move it.',
+		pickedUp: (name, position, count) => `Picked up ${name}, at ${position} of ${count}.`,
+		moved: (name, position, count) => `${name} moved to ${position} of ${count}.`,
+		dropped: (name, position, count) => `${name} dropped at ${position} of ${count}.`,
+		canceled: (name) => `${name} put back.`
 	}
 };
 

@@ -15,6 +15,7 @@ import { usePaneShown } from '@/hooks';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch, watchBusy } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
+import { recall, remember } from './last-shown';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
@@ -32,8 +33,8 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		false
 	);
 	// The schema read last time the database showed, so a view opened again shows its rows at once
-	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(() =>
-		recall(workspace, `schema:${folder}`)
+	const [loaded, setLoaded] = React.useState<TKnownSchema | null>(() =>
+		recallSchema(workspace, folder)
 	);
 	// Reads land in the order they were asked for, so an older read can't replace a newer one
 	const readRef = React.useRef(0);
@@ -56,10 +57,8 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 			}
 			if (schema != null) {
 				// Keeps the same object while nothing changed, so views don't query again
-				const key = JSON.stringify(schema);
-				const next = { key, schema };
-				remember(workspace, `schema:${folder}`, next);
-				setLoaded((current) => (current?.key === key ? current : next));
+				const next = rememberSchema(workspace, folder, schema);
+				setLoaded((current) => (current?.key === next.key ? current : next));
 			}
 		})();
 		lastReadRef.current = done;
@@ -112,6 +111,44 @@ export interface TDatabaseSchemaState {
 	editSchema: (edit: DatabaseEdit) => Promise<DatabaseEdited | null>;
 	/** Reads the database again, such as after a write elsewhere */
 	reload: () => Promise<void>;
+}
+
+/**
+ * Reads the schema of the database at `folder` before it shows, such as as the pointer goes down on its sidebar row, so
+ * its page opens with its title and views at once; nothing when one is known already, which its page reads again
+ */
+export function readSchemaAhead(workspace: WorkspaceCx, folder: string): void {
+	if (recallSchema(workspace, folder) != null) {
+		return;
+	}
+	commands.readDatabase(workspace.root, folder).then(
+		(schema) => {
+			if (schema != null && recallSchema(workspace, folder) == null) {
+				rememberSchema(workspace, folder, schema);
+			}
+		},
+		() => undefined
+	);
+}
+
+// A schema as read last, with its JSON as the key that tells a read that changed nothing
+interface TKnownSchema {
+	key: string;
+	schema: TDatabaseSchema;
+}
+
+function recallSchema(workspace: WorkspaceCx, folder: string): TKnownSchema | null {
+	return recall<TKnownSchema>(workspace, `schema:${folder}`);
+}
+
+function rememberSchema(
+	workspace: WorkspaceCx,
+	folder: string,
+	schema: TDatabaseSchema
+): TKnownSchema {
+	const known = { key: JSON.stringify(schema), schema };
+	remember(workspace, `schema:${folder}`, known);
+	return known;
 }
 
 /**
@@ -402,31 +439,6 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		isStale: page?.key !== key,
 		reload
 	};
-}
-
-// What databases showed last, their schemas, rows and boards' columns, by what was asked, so a view opened again
-// shows them while it reads them again. Bounded, the oldest forgotten first.
-const lastShown = new WeakMap<WorkspaceCx, Map<string, unknown>>();
-const LAST_SHOWN = 40;
-
-function recall<T>(workspace: WorkspaceCx, key: string): T | null {
-	return (lastShown.get(workspace)?.get(key) as T | undefined) ?? null;
-}
-
-function remember(workspace: WorkspaceCx, key: string, value: unknown): void {
-	let known = lastShown.get(workspace);
-	if (known == null) {
-		known = new Map();
-		lastShown.set(workspace, known);
-	}
-	known.delete(key);
-	known.set(key, value);
-	for (const oldest of known.keys()) {
-		if (known.size <= LAST_SHOWN) {
-			break;
-		}
-		known.delete(oldest);
-	}
 }
 
 // The values of the rows queried last, by path, so a row's page, such as in the peek, shows its computed values at

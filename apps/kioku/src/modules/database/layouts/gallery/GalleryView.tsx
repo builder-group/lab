@@ -147,6 +147,8 @@ const GalleryCard: React.FC<TGalleryCardProps> = (props) => {
 			role="link"
 			tabIndex={0}
 			aria-label={workspace.tree.pageTitle(row.path)}
+			// The page is read as the button goes down, so it shows as the click opens it
+			onPointerDown={() => isRenaming || workspace.readAhead(row.path)}
 			onClick={(e) => isRenaming || onOpen(row.path, e)}
 			onAuxClick={(e) => isRenaming || e.button !== 1 || onOpen(row.path, e)}
 			onKeyDown={(e) => {

@@ -339,6 +339,16 @@ export class WorkspaceCx {
 	}
 
 	/**
+	 * Reads the page at `path` before it opens, such as as the pointer goes down on its row, so it shows at once when it
+	 * does, see `OpenPages.readAhead`
+	 */
+	readAhead(path: string): void {
+		if (this.tree.isPage(path)) {
+			this.openPages.readAhead(path, () => this.readPage(path));
+		}
+	}
+
+	/**
 	 * For an open that waits on Rust: whether the person is still where they asked for it. One into the current tab
 	 * that answers after they went elsewhere, such as a click in the sidebar during a slow link, would take them back.
 	 */
@@ -384,6 +394,24 @@ export class WorkspaceCx {
 			await this.maker.createPage(parentPath(found.target), baseName(found.target), '', false),
 			openIn
 		);
+	}
+
+	/**
+	 * Renames the page at `path` to `title`, which shows at once, before the rename writes it, as Notion's does. A page
+	 * that moved keeps the title at its old path until the list names its new one, see `PathFollower`.
+	 */
+	async renameAsTyped(path: string, title: TTypedTitle): Promise<void> {
+		this.showTitle(path, title);
+		const at = await this.paths.pathAfterMoves(path);
+		this.showTitle(at, title);
+		let renamed = at;
+		try {
+			renamed = await this.pages.rename(at, titleInput(title));
+		} finally {
+			if (renamed === at) {
+				this.showTitle(at, null);
+			}
+		}
 	}
 
 	/**

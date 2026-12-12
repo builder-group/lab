@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
 	box,
 	cell,
@@ -11,6 +11,7 @@ import {
 	rowTitles,
 	settled,
 	sidebar,
+	slide,
 	test
 } from '../test';
 
@@ -89,14 +90,16 @@ test.describe('property menu', () => {
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
 
-		// Done dragged by its handle above To read
-		const from = await box(page.getByLabel('Move Done'));
-		const above = await box(page.getByLabel('Move To read'));
-		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-		await page.mouse.down();
-		// Onto the top of To read's row, so it drops before it
-		await page.mouse.move(above.x + above.width / 2, above.y + 2, { steps: 6 });
-		const frames = await recordAfterRelease(page.getByLabel('Move Done'));
+		// Done dragged by its handle above To read, onto the top of To read's row
+		const handle = page.getByLabel('Move Done');
+		const [from, above] = [await box(handle), await box(page.getByLabel('Move To read'))];
+		await slide(
+			page,
+			handle,
+			{ x: from.x + from.width / 2, y: above.y + 2 },
+			{ isReleased: false }
+		);
+		const frames = await recordAfterRelease(handle);
 		await page.mouse.up();
 		await expect
 			.poll(async () => {
@@ -104,10 +107,69 @@ test.describe('property menu', () => {
 				return text.indexOf('Done') < text.indexOf('To read');
 			})
 			.toBe(true);
-		// It shows where it was let go from the release on, as the list follows the file
+		// From the release on it eases into its place and stays, never back where it started, as the list follows the file
 		await settled(page);
-		const top = (await box(page.getByLabel('Move Done'))).y;
-		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
+		const top = (await box(handle)).y;
+		const ys = (await frames()).map((at) => at.y);
+		expect(ys.at(-1)).toBe(top);
+		expect(ys.every((y) => y <= top + 0.5 && y < from.y - 1)).toBe(true);
+	});
+
+	test('should slide the other options aside while one is dragged, put them back on Escape, and move one by the keys', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await header(page, 'Status').click();
+		await page.getByRole('button', { name: 'Edit property' }).click();
+		const schema = await workspace.read(SCHEMA);
+		const options = page
+			.locator('[data-slot="sortable-list"]')
+			.filter({ has: page.getByLabel('Move Done') })
+			.locator('[data-sortable-item]');
+		const row = (name: string): Locator => options.filter({ has: page.getByLabel(`Move ${name}`) });
+		// The handles show at rest, as Notion's option list shows them
+		await expect(page.getByLabel('Move To read')).toBeVisible();
+		const [toRead, reading, done] = [
+			await box(row('To read')),
+			await box(row('Reading')),
+			await box(row('Done'))
+		];
+
+		// Mid-drag, Done held over Reading's top half: Reading slides down into Done's place, To read stays
+		const handle = page.getByLabel('Move Done');
+		const grip = await box(handle);
+		await slide(
+			page,
+			handle,
+			{ x: grip.x + grip.width / 2, y: reading.y + 2 },
+			{ isReleased: false }
+		);
+		await expect.poll(async () => (await box(row('Reading'))).y).toBeCloseTo(done.y, 0);
+		expect((await box(row('To read'))).y).toBeCloseTo(toRead.y, 0);
+
+		// Escape slides everything back and writes nothing
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		await expect.poll(async () => (await box(row('Reading'))).y).toBeCloseTo(reading.y, 0);
+		await expect.poll(async () => (await box(row('Done'))).y).toBeCloseTo(done.y, 0);
+		await expect(page.getByRole('textbox', { name: 'Add an option' })).toBeVisible();
+		await settled(page);
+		expect(await workspace.read(SCHEMA)).toBe(schema);
+
+		// From the keys: Space picks Done up, ↑ moves it above Reading, Space drops it there
+		await handle.focus();
+		await page.keyboard.press('Space');
+		await page.keyboard.press('ArrowUp');
+		await expect.poll(async () => (await box(row('Reading'))).y).toBeCloseTo(done.y, 0);
+		await page.keyboard.press('Space');
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toMatch(/To read[\s\S]*Done[\s\S]*Reading[\s\S]*views:/);
+		await expect(options).toHaveText(['To read', 'Done', 'Reading']);
+		await expect(handle).toBeFocused();
+		await expect(page.getByRole('status').filter({ hasText: 'Done dropped' })).toHaveCount(1);
 	});
 
 	test('should open a select over its cell, drag its options into order, recolor and rename one from its ⋯, and preview a new one', async ({
@@ -161,15 +223,11 @@ test.describe('property menu', () => {
 		await expect(name).toBeHidden();
 		await expect(search).toBeFocused();
 
-		// Its ⋮⋮ on hover drags it, picking nothing
+		// Its ⋮⋮, shown at rest, drags it, picking nothing
 		const finished = page.getByRole('option', { name: 'Finished' });
-		await finished.hover();
 		const from = await box(finished.getByLabel('Move Finished'));
 		const first = await box(page.getByRole('option').first());
-		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-		await page.mouse.down();
-		await page.mouse.move(from.x, first.y + 4, { steps: 6 });
-		await page.mouse.up();
+		await slide(page, finished.getByLabel('Move Finished'), { x: from.x, y: first.y + 4 });
 		await expect(page.getByRole('option')).toHaveText(['Finished', 'To read', 'Reading']);
 		await expect
 			.poll(() => workspace.read(SCHEMA))

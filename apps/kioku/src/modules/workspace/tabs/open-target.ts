@@ -18,12 +18,20 @@ export function openTargetOf(press: TOpenPress | undefined): TOpenTarget {
 	return press.shiftKey ? 'new-tab' : 'background-tab';
 }
 
-/** The props of a control that opens a page, `open` told the press and so where, see `openTargetOf` */
-export function opensPage(open: (target: TOpenTarget, press: React.MouseEvent) => void): {
+/**
+ * The props of a control that opens a page, `open` told the press and so where, see `openTargetOf`. `readAhead`, such
+ * as `WorkspaceCx.readAhead` of the page, runs as a button goes down, so the page it opens shows as the click lands.
+ */
+export function opensPage(
+	open: (target: TOpenTarget, press: React.MouseEvent) => void,
+	readAhead?: () => void
+): {
 	onClick: (event: React.MouseEvent) => void;
 	onAuxClick: (event: React.MouseEvent) => void;
+	onPointerDown?: (event: React.PointerEvent) => void;
 } {
 	return {
+		...(readAhead != null ? { onPointerDown: () => readAhead() } : {}),
 		onClick: (event) => open(openTargetOf(event), event),
 		onAuxClick: (event) => {
 			if (event.button === 1) {

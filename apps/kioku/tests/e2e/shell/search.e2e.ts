@@ -2,10 +2,12 @@ import type { Locator } from '@playwright/test';
 import {
 	deviceSettings,
 	expect,
+	holdCalls,
 	openPalette,
 	settingsTab,
 	settled,
 	showHistory,
+	shownPane,
 	sidebar,
 	sidebarTab,
 	test,
@@ -30,6 +32,25 @@ test.describe('command palette', () => {
 		await expect(search).toHaveValue('welc');
 		await settled(page);
 		expect(await workspace.read('garden-plan.md')).toBe(before);
+	});
+
+	test('should open the page ↵ picks at once, read ahead while its row was highlighted', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('trips.md', '---\ntitle: Trips\n---\nWhere we went.\n');
+		workspace.commit();
+		await workspace.open(page);
+		const palette = await openPalette(page, 'Trips');
+		await expect(palette.getByRole('option').first()).toContainText('Trips');
+		await settled(page);
+		const release = await holdCalls(page, 'read_page');
+		await page.keyboard.press('Enter');
+		// In the tab, not the preview as ⌘K closes
+		const pane = shownPane(page);
+		await expect(pane.getByRole('textbox', { name: 'Page title' })).toHaveText('Trips');
+		await expect(pane.getByRole('textbox', { name: 'Page text' })).toContainText('Where we went.');
+		release();
 	});
 
 	test('should find a page by its title and by text inside it @smoke', async ({

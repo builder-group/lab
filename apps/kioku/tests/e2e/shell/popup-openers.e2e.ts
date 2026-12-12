@@ -97,7 +97,7 @@ test.describe('popup openers', () => {
 		const options = page.locator(POPUPS);
 		await options.getByRole('option', { name: 'Done' }).hover();
 		await pressTwice(page, "an option's ⋯", () =>
-			options.getByRole('option', { name: 'Done' }).getByRole('button')
+			options.getByRole('option', { name: 'Done' }).getByRole('button', { name: 'Edit Done' })
 		);
 	});
 

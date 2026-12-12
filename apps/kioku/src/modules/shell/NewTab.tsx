@@ -76,7 +76,10 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 										render={
 											<button
 												type="button"
-												{...opensPage((target) => workspace.tabs.open(path, target))}
+												{...opensPage(
+													(target) => workspace.tabs.open(path, target),
+													() => workspace.readAhead(path)
+												)}
 											/>
 										}
 										// The library's row at the pane's, as wide as the list, its icon centered under the plates above and

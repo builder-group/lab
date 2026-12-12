@@ -139,7 +139,10 @@ export const Breadcrumb: React.FC<{ path: string }> = (props) => {
 							<Button
 								variant="ghost"
 								isDisabled={target == null}
-								{...opensPage((openIn) => target != null && workspace.tabs.open(target, openIn))}
+								{...opensPage(
+									(openIn) => target != null && workspace.tabs.open(target, openIn),
+									() => target != null && workspace.readAhead(target)
+								)}
 								className={cn(CRUMB, PLACE_CRUMB, 'max-w-52 shrink-0')}
 							>
 								<CrumbLabel crumb={crumb} />

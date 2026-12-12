@@ -5,7 +5,6 @@ import {
 	ArrowUpIcon,
 	Button,
 	ChevronDownIcon,
-	GripVerticalIcon,
 	IconButton,
 	ListFilterIcon,
 	ListTreeIcon,
@@ -14,16 +13,19 @@ import {
 	MenuItem,
 	MenuTrigger,
 	MoreHorizontalIcon,
+	moved,
 	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 	SearchList,
 	Select,
+	SortableHandle,
+	SortableItem,
+	SortableList,
 	Trash2Icon,
 	XIcon
 } from '@/components';
-import { cn } from '@/lib';
 import {
 	columnName,
 	columnsOf,
@@ -35,7 +37,6 @@ import {
 } from '../database';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
-import { moved, useReorder } from '../use-reorder';
 import { useToolbarAsk } from '../views/toolbar-request';
 import { pillText } from './filter-words';
 import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect } from './FilterEditor';
@@ -566,80 +567,70 @@ interface TFilterPillProps {
 
 const SORT_ROW = 32;
 
-/** The view's sorts in order, dragged by their handle; later sorts order rows the earlier ones leave tied */
+/** The view's sorts in order, dragged by their ⋮⋮, the others sliding aside; later sorts order rows the earlier ones leave tied */
 const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const { sorts } = views.view;
 	const [isAdding, setIsAdding] = React.useState(false);
 	const setSorts = (next: TSort[]): void => views.updateView((v) => ({ ...v, sorts: next }));
-	const reorder = useReorder(
-		sorts.map((sort) => sort.property),
-		(from, to) => setSorts(moved(sorts, from, to))
-	);
 	const names = [TITLE, ...properties.map((p) => p.name)];
 
 	return (
 		<div className="flex flex-col">
-			{reorder.order.map((i, at) => {
-				const sort = sorts[i];
-				if (sort == null) {
-					return null;
-				}
-				const [ascending, descending] = sortDirections(filterType(sort.property, properties));
-				return (
-					<div
-						key={sort.property}
-						data-reorder-row=""
-						style={{ height: SORT_ROW }}
-						className={cn(
-							'flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-fill-hover'
-						)}
-					>
-						<span
-							aria-label={`Move ${columnName(sort.property)}`}
-							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
-							{...reorder.handle(i)}
+			<SortableList
+				items={sorts.map((sort) => sort.property)}
+				onMove={(from, to) => setSorts(moved(sorts, from, to))}
+				nameOf={columnName}
+				className="flex flex-col"
+			>
+				{sorts.map((sort, i) => {
+					const [ascending, descending] = sortDirections(filterType(sort.property, properties));
+					return (
+						<SortableItem
+							key={sort.property}
+							id={sort.property}
+							style={{ height: SORT_ROW }}
+							className="flex items-center gap-1 rounded px-1"
 						>
-							<GripVerticalIcon className="size-icon-sm" />
-						</span>
-						<Select
-							kind="dropdown"
-							value={sort.property}
-							label="Sort property"
-							options={[
-								...(names.includes(sort.property)
-									? []
-									: [{ value: sort.property, label: `${sort.property} (removed)` }]),
-								...names.map((name) => ({ value: name, label: columnName(name) }))
-							]}
-							onValueChange={(name) =>
-								setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
-							}
-							className="w-36"
-						/>
-						<Select
-							kind="dropdown"
-							value={sort.direction}
-							label="Sort direction"
-							options={[
-								{ value: 'ascending', label: ascending },
-								{ value: 'descending', label: descending }
-							]}
-							onValueChange={(direction) =>
-								setSorts(sorts.map((s, j) => (j === i ? { ...s, direction } : s)))
-							}
-							className="min-w-0 flex-1"
-						/>
-						<IconButton
-							label={`Remove sort on ${columnName(sort.property)}`}
-							onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
-						>
-							<XIcon />
-						</IconButton>
-					</div>
-				);
-			})}
+							<SortableHandle />
+							<Select
+								kind="dropdown"
+								value={sort.property}
+								label="Sort property"
+								options={[
+									...(names.includes(sort.property)
+										? []
+										: [{ value: sort.property, label: `${sort.property} (removed)` }]),
+									...names.map((name) => ({ value: name, label: columnName(name) }))
+								]}
+								onValueChange={(name) =>
+									setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
+								}
+								className="w-36"
+							/>
+							<Select
+								kind="dropdown"
+								value={sort.direction}
+								label="Sort direction"
+								options={[
+									{ value: 'ascending', label: ascending },
+									{ value: 'descending', label: descending }
+								]}
+								onValueChange={(direction) =>
+									setSorts(sorts.map((s, j) => (j === i ? { ...s, direction } : s)))
+								}
+								className="min-w-0 flex-1"
+							/>
+							<IconButton
+								label={`Remove sort on ${columnName(sort.property)}`}
+								onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
+							>
+								<XIcon />
+							</IconButton>
+						</SortableItem>
+					);
+				})}
+			</SortableList>
 			<div className="mt-1 flex items-center">
 				<Popover open={isAdding} opener="trigger" onOpenChange={setIsAdding}>
 					<PopoverTrigger render={<Button variant="ghost" />}>

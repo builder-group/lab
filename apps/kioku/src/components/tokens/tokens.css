@@ -482,6 +482,8 @@
 	--shadow-toolbar: var(--sh-toolbar);
 	--shadow-bar-plate: var(--sh-bar-plate);
 	--shadow-pinned: var(--sh-pinned);
+	/* An item lifted out of a short list while it is dragged into order, `sortable-item`: a toolbar's small shadow */
+	--shadow-lifted: var(--sh-toolbar);
 }
 
 /* MARK: - Sizes */
@@ -1188,6 +1190,47 @@
 		:has(> .list-row-proxy:active)
 	) {
 		background-color: var(--fill-pressed);
+	}
+}
+
+/*
+ * An item of a short list dragged into order, `SortableList`, as Notion's options and view tabs: while a drag goes on,
+ * `data-sorting`, the others slide aside by `--duration-fast`, and the dragged one, `data-lifted`, floats over them on
+ * the popup's surface with a small shadow, following the pointer with no easing, or easing from place to place when
+ * the keys move it, `data-keyed`. Let go, `data-settling`, it eases into its place as its lift fades. Under Reduce
+ * Motion nothing slides; the order changes at once. The lift outranks a row's highlight, so what slides under it never
+ * shows through.
+ */
+@utility sortable-item {
+	&[data-sorting] {
+		transition: transform var(--duration-fast) var(--ease-out-quint);
+	}
+
+	/* Its marks repeated outrank a row's or a tab's highlight under the pointer, as `:not()`s and `:hover` add up */
+	&[data-sorting][data-lifted][data-sortable-item][data-sortable-item][data-lifted] {
+		position: relative;
+		z-index: 1;
+		background-color: var(--color-overlay);
+		box-shadow: var(--shadow-lifted);
+		transition-property: box-shadow, background-color;
+	}
+
+	&[data-sorting][data-lifted][data-sortable-item][data-sortable-item][data-lifted]:is(
+			[data-keyed],
+			[data-settling]
+		) {
+		transition-property: transform, box-shadow, background-color;
+	}
+
+	&[data-sorting][data-lifted][data-sortable-item][data-sortable-item][data-lifted][data-settling] {
+		background-color: transparent;
+		box-shadow: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&[data-sorting] {
+			transition-duration: 0s;
+		}
 	}
 }
 

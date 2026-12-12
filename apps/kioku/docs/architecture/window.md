@@ -37,7 +37,7 @@ editor ← workspace ← links ← database ← source-control ← page ← shel
 - `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
 - `PropertyTexts`, `workspace.texts`, keeps what text properties hold as Rust reads it, see [a line](editor.md#a-line).
 - `LinkResolver`, `workspace.links`, keeps what links name, see [resolving links](writing-files.md#resolving-links).
-- `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again.
+- `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again. It keeps the last read of a few closed pages, and a read ahead as the pointer goes down on what opens one, such as a sidebar row, a row's Open or a crumb (`opensPage`), and on the row ⌘K highlights a moment, each until a write or an outside change touches the file, so a page opened again or clicked shows at once and reads its file again behind it.
 - `ScreenPlaces` says which places a data change shows in and which are on screen, for undo.
 - `NewPageHold` holds the keys typed for a new page until its title takes them, and `WorkspaceMedia` adds and reads the files pages link, by how a page links them: Rust finds the file, picks the folder a new one goes in and writes the link (`kioku_format::media`), and the `kioku-file:` protocol serves a page's link as its file.
 - Beside them it holds the workspace's `TabsCx` with the peek, `VersionsCx`, `SyncCx` and `RepeatsCx`.

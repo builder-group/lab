@@ -5,7 +5,6 @@ import {
 	box,
 	cell,
 	clickOnHover,
-	drag,
 	expect,
 	expectStill,
 	holdCalls,
@@ -13,6 +12,7 @@ import {
 	pick,
 	settled,
 	sidebar,
+	slide,
 	test
 } from '../test';
 
@@ -102,25 +102,28 @@ test.describe('database views', () => {
 		const rows = sidebar(page).locator('[role="treeitem"][aria-level="2"]');
 		await expect(rows).toHaveText(['All books', 'Finished', 'Unread']);
 
-		// The line shows where it would go, and Escape writes nothing
-		const line = page.locator('[data-drop-line]');
+		// Mid-drag the others slide aside to show the order it would make, and Escape slides them back, writing nothing
 		const beforeAll = async (): Promise<{ x: number; y: number }> => {
 			const first = await box(tabs.first());
 			return { x: first.x + 4, y: first.y + first.height / 2 };
 		};
-		const last = await box(tabs.last());
-		await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
-		await page.mouse.down();
-		const to = await beforeAll();
-		await page.mouse.move(to.x, to.y, { steps: 8 });
-		await expect(line).toBeVisible();
+		const [allBooks, finished, unread] = [
+			await box(tabs.nth(0)),
+			await box(tabs.nth(1)),
+			await box(tabs.nth(2))
+		];
+		await slide(page, tabs.last(), await beforeAll(), { isReleased: false });
+		// All books and Finished each move right by Unread's width and gap, Finished to where Unread ends
+		const by = unread.x + unread.width - (finished.x + finished.width);
+		await expect.poll(async () => (await box(tabs.nth(0))).x).toBeCloseTo(allBooks.x + by, 0);
+		expect((await box(tabs.nth(1))).x).toBeCloseTo(finished.x + by, 0);
 		await page.keyboard.press('Escape');
 		await page.mouse.up();
-		await expect(line).toHaveCount(0);
+		await expect.poll(async () => (await box(tabs.first())).x).toBeCloseTo(allBooks.x, 0);
 		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
 
 		// Dropped, the view takes its lines and its comment along, and the shown view stays shown
-		await drag(page, tabs.nth(2), await beforeAll());
+		await slide(page, tabs.nth(2), await beforeAll());
 		await expect(tabs).toHaveText(['Unread', 'All books', 'Finished']);
 		await expect(tabs.nth(1)).toHaveAttribute('data-current');
 		await expect(rows).toHaveText(['Unread', 'All books', 'Finished']);
@@ -129,7 +132,7 @@ test.describe('database views', () => {
 			.toBe(definition.replace('views:\n', `views:\n${added}`));
 
 		// The shown view's own tab moves as well, without opening its menu, which a right-click opens
-		await drag(page, tabs.nth(1), await beforeAll());
+		await slide(page, tabs.nth(1), await beforeAll());
 		await expect(tabs).toHaveText(['All books', 'Unread', 'Finished']);
 		await expect(page.getByRole('menu')).toHaveCount(0);
 		await tabs.nth(2).click({ button: 'right' });
@@ -143,6 +146,39 @@ test.describe('database views', () => {
 		await page.keyboard.press('ControlOrMeta+z');
 		await expect(tabs).toHaveText(['All books', 'Finished', 'Unread']);
 		await expect.poll(() => workspace.read(file)).toBe(definition + added);
+
+		// From the keys, ⌥→ moves a focused tab a place, and it keeps focus
+		await tabs.nth(1).focus();
+		await page.keyboard.press('Alt+ArrowRight');
+		await expect(tabs).toHaveText(['All books', 'Unread', 'Finished']);
+		await expect(tabs.nth(2)).toBeFocused();
+		await expect.poll(() => workspace.read(file)).toMatch(/Unread[\s\S]*- name: Finished/);
+	});
+
+	test('should reorder the properties a view shows in View settings, the others sliding aside', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
+		const handle = page.getByLabel('Move Rating');
+		const status = page
+			.locator('[data-sortable-item]')
+			.filter({ has: page.getByLabel('Move Status') });
+		const [grip, top] = [await box(handle), await box(status)];
+
+		// Held over Status's top half, Status and Author slide down a row to make room
+		await slide(page, handle, { x: grip.x + grip.width / 2, y: top.y + 2 }, { isReleased: false });
+		await expect.poll(async () => (await box(status)).y).toBeCloseTo(top.y + top.height, 0);
+		await page.mouse.up();
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toMatch(/columns:\n\s+- Rating\n\s+- Status\n\s+- Author\n/);
+		await expect(
+			page.locator('[data-sortable-item]').filter({ has: page.getByLabel(/^Move /) })
+		).toHaveText(['Rating', 'Status', 'Author']);
 	});
 
 	test('should link relations from both sides', async ({ page, playground }) => {
