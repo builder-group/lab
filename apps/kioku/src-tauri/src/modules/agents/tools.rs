@@ -889,15 +889,24 @@ pub fn create_from_template(
     args: CreateFromTemplateArgs,
 ) -> Result<String, String> {
     let reason = require_reason(&args.reason)?;
+    let schemas = Schemas::load(root)?;
+    let folder = schemas.find_asked(&args.database);
+    // A database without a default template still takes rows, from create_page
+    let has_default = folder
+        .as_ref()
+        .and_then(|f| schemas.definition(f))
+        .is_some_and(|definition| definition.default_template.is_some());
+    if let (Some(folder), None, false) = (&folder, &args.template, has_default) {
+        return Err(format!(
+            "{folder} has no default template. Name one with `template`, or add a row without one with create_page and `database` and `title`; a template is a page made in {folder}/_templates/."
+        ));
+    }
     let mut notes = Vec::new();
-    if let Some(properties) = &args.properties {
-        let schemas = Schemas::load(root)?;
-        if let Some(schema) = schemas
-            .find_asked(&args.database)
-            .and_then(|f| schemas.get(&f))
-        {
-            notes = checks::check_row_properties(schema, properties)?;
-        }
+    if let (Some(properties), Some(schema)) = (
+        &args.properties,
+        folder.as_ref().and_then(|f| schemas.get(f)),
+    ) {
+        notes = checks::check_row_properties(schema, properties)?;
     }
     let from = templates::FromTemplate {
         database: args.database,
@@ -2280,5 +2289,12 @@ mod tests {
             refused,
             "Journal has no template Weekly. Its templates: Daily."
         );
+        // A database without a default template points at create_page for a plain row
+        let plain = CreateFromTemplateArgs {
+            database: "Reading list".to_string(),
+            ..args()
+        };
+        let error = create_from_template(root, &agent(), plain).unwrap_err();
+        assert!(error.contains("create_page"), "{error}");
     }
 }
