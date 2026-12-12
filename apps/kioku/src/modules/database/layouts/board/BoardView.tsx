@@ -33,6 +33,7 @@ import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
 import { useIsViewReadOnly } from '../../read-only';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
+import { pendingAt, usePendingWrites, type TPendingWrite } from '../../rows/pending-writes';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import { SELECTED_CARD, useCardPick } from '../../rows/row-selection';
 import { heldGroup, withEdits, type THeldInPage, type TPendingEdit } from '../../rows/row-window';
@@ -84,7 +85,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const [caps, setCaps] = React.useState<ReadonlyMap<string, number>>(() => new Map());
-	const [moves, setMoves] = React.useState<TMove[]>([]);
+	const moves = usePendingWrites<TMove>();
 	const [target, setTarget] = React.useState<TCardDrop | null>(null);
 	const [adding, setAdding] = React.useState<string | null>(null);
 	// How many cards each cell draws of those fetched, by its key, `FIRST_DRAWN` until the page scrolls near its end
@@ -129,7 +130,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const fetched = useRowQueries(queries, page, revision);
 	// A value changed on a card shows at once, until the columns read after its write arrive
 	const shownEdits = React.useMemo(
-		() => edits.filter((edit) => edit.until > fetched.revision),
+		() => pendingAt(edits, fetched.revision),
 		[edits, fetched.revision]
 	);
 	// Each column's fetched rows by its key
@@ -173,11 +174,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	 * no read in flight: until then a column's window can come from rows read before a write and its count from rows
 	 * read after it
 	 */
-	const isLanding = fetched.isStale || moves.some((m) => m.until > fetched.revision);
-	if (!isLanding && moves.length > 0) {
-		setMoves([]);
+	const isLanding = fetched.isStale || pendingAt(moves.all, fetched.revision).length > 0;
+	if (!isLanding && moves.all.length > 0) {
+		moves.clear();
 	}
-	const shownMoves = isLanding ? moves : NO_MOVES;
+	const shownMoves = isLanding ? moves.all : NO_MOVES;
 	const liveCards = React.useMemo(() => {
 		const byKey = new Map<string, Row[]>();
 		const order = isSorted ? null : (view.order ?? null);
@@ -296,7 +297,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			workspace.history.joinNext();
 		}
 		const land = (): void => {
-			setMoves((list) => [...list.filter((m) => m.row.path !== row.path), moved]);
+			moves.show(moved, (m) => m.row.path === row.path);
 			holdLanded({ cards: withMoves(cards, [moved], isMulti), counts: landed.counts });
 		};
 		// Within a sorted cell the card lands once Rust finds it ties with the cards around it, else it asks to remove
@@ -316,7 +317,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			);
 		}
 		const until = reload();
-		setMoves((list) => list.map((m) => (m === moved ? { ...m, until } : m)));
+		moves.settle(moved, { ...moved, until });
 	};
 
 	// MARK: - Groups and new cards
@@ -348,7 +349,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				until: Number.POSITIVE_INFINITY
 			};
 			shown.move = move;
-			setMoves((list) => [...list, move]);
+			moves.show(move);
 		};
 		const place = {
 			view,
@@ -363,11 +364,10 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			}
 		);
 		const until = reload();
-		setMoves((list) =>
-			list.flatMap((m) =>
-				m !== shown.move ? [m] : path == null ? [] : [{ ...m, row: { ...m.row, path }, until }]
-			)
-		);
+		const { move } = shown;
+		if (move != null) {
+			moves.settle(move, path == null ? null : { ...move, row: { ...move.row, path }, until });
+		}
 	};
 
 	// MARK: - UI
@@ -715,14 +715,12 @@ const NO_MOVES: TMove[] = [];
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';
 
-interface TMove {
+interface TMove extends TPendingWrite {
 	/** The row with its new value */
 	row: Row;
 	from: string;
 	to: string;
 	index: number;
-	/** The revision from which the rows hold the move, infinite while it is written */
-	until: number;
 }
 
 interface TBoardGroup extends RowGroup {
