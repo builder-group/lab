@@ -234,6 +234,21 @@ pub fn changed(root: &Path) {
     });
 }
 
+/// The block an identity names, ` example.habits.heatmap@1 `, in the app's manifest as it is now
+pub fn block(root: &Path, identity: &str) -> Option<kioku_format::apps::AppBlock> {
+    let bare = identity.split('@').next().unwrap_or(identity);
+    let version: u32 = identity
+        .split_once('@')
+        .and_then(|(_, v)| v.parse().ok())
+        .unwrap_or(1);
+    let (id, name) = bare.rsplit_once('.')?;
+    let (manifest, _) = read_manifest(root, info(root, id)?.id.as_str());
+    return manifest?
+        .blocks
+        .into_iter()
+        .find(|block| block.name == name && version <= block.version);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

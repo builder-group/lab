@@ -1,0 +1,66 @@
+/* Today's look on Kioku's variables, so it follows the theme */
+
+[hidden] {
+	display: none !important;
+}
+
+.today {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 4px 2px;
+}
+
+.today h2 {
+	margin: 0;
+	font-size: var(--kioku-text-size);
+	font-weight: 600;
+}
+
+.today h3 {
+	margin: 0 0 4px;
+	font-size: var(--kioku-small-size);
+	font-weight: 500;
+	color: var(--kioku-text-muted);
+}
+
+.today-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.today-list li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.today-list a {
+	color: var(--kioku-text);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.today-list a:hover {
+	text-decoration: underline;
+}
+
+.today-late {
+	font-size: var(--kioku-small-size);
+	color: var(--kioku-error);
+}
+
+.today-habits {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.today-habits button[aria-pressed='true'] {
+	background: var(--kioku-success);
+	color: var(--kioku-accent-text);
+}

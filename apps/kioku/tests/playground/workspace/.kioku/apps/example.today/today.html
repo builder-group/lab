@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="today.css" />
+		<script type="module" src="today.js"></script>
+	</head>
+	<body>
+		<div class="today">
+			<h2 id="day"></h2>
+			<section aria-labelledby="tasks-title">
+				<h3 id="tasks-title">Due</h3>
+				<ul id="tasks" class="today-list" aria-label="Tasks due"></ul>
+				<p id="no-tasks" class="kioku-muted" hidden>Nothing due. Enjoy the day.</p>
+			</section>
+			<section aria-labelledby="habits-title">
+				<h3 id="habits-title">Habits</h3>
+				<div id="habits" class="today-habits" role="group" aria-label="Habits"></div>
+			</section>
+			<p id="problem" class="kioku-muted" hidden></p>
+		</div>
+	</body>
+</html>

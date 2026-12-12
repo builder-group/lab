@@ -1,8 +1,10 @@
 //! The app's commands for databases: reading their `database.yaml`, querying rows, linking rows through relations,
-//! renaming a property or an option in every row, and every other edit of a `database.yaml`.
+//! renaming a property or an option in every row, every other edit of a `database.yaml`, and apps' databases: an app
+//! block read against the databases it is connected to, and which databases fit an app's templates.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
+use crate::modules::apps;
 use crate::modules::database::compute::Engine;
 use crate::modules::database::definition::{self, Database};
 use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockEdit};
@@ -15,10 +17,13 @@ use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use chrono::{Local, NaiveDate};
+use kioku_format::apps::{read_block_body, setting_values, AppSetting, AppSettingKind};
+use kioku_format::database::PropertyType;
 use kioku_format::frontmatter;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
 
 /// The database named by folder path, or by its folder name when only one database has it, as Kioku reads its
 /// `database.yaml`: properties, the reverse sides other databases add, views, templates, and in `diagnostics`
@@ -859,4 +864,135 @@ mod preview_tests {
         let bare = card_preview("Empty.md".into(), "");
         assert_eq!((bare.cover, bare.image, bare.text), (None, None, None));
     }
+}
+
+// MARK: - Apps' databases
+
+/// An app block's YAML body as the window shows it
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AppBlockData {
+    /// The databases it is connected to, by folder under the manifest's keys
+    pub databases: BTreeMap<String, String>,
+    /// Its other keys, the block's own data as written, `{}` when the body doesn't read
+    // Note: serde_json's `Value` sends the bindings' export into an endless loop, so it is `unknown` there
+    #[specta(type = specta_typescript::Unknown)]
+    pub data: Value,
+    /// The data with each setting's default where it has none, which the app's page reads
+    #[specta(type = specta_typescript::Unknown)]
+    pub values: Value,
+    /// The keys of the required settings the block has no value for, which it waits for, saying "Set up"
+    pub missing: Vec<String>,
+    /// Why the body doesn't read, when it doesn't
+    pub problem: Option<String>,
+}
+
+/// An app block's YAML body read, with its settings worked out against the block's manifest and the databases it is
+/// connected to
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_app_block(
+    root_path: String,
+    identity: String,
+    source: String,
+) -> Result<AppBlockData, KiokuError> {
+    let root = root(&root_path)?;
+    let block = apps::block(&root, &identity);
+    let keys = block
+        .as_ref()
+        .map(|b| b.databases.clone())
+        .unwrap_or_default();
+    let body = match read_block_body(&source, &keys) {
+        Ok(body) => body,
+        Err(problem) => {
+            let empty = Value::Object(serde_json::Map::new());
+            return Ok(AppBlockData {
+                databases: BTreeMap::new(),
+                data: empty.clone(),
+                values: empty,
+                missing: Vec::new(),
+                problem: Some(problem),
+            });
+        }
+    };
+    let settings = block.map(|b| b.settings).unwrap_or_default();
+    let names = property_names(&root, &body.databases, &settings);
+    let has = |setting: &AppSetting, name: &str| {
+        let key = setting
+            .database
+            .clone()
+            .or_else(|| keys.first().cloned())
+            .unwrap_or_default();
+        return names
+            .get(&key)
+            .is_some_and(|names| names.iter().any(|n| n == name));
+    };
+    let (values, missing) = setting_values(&settings, &body.data, &has);
+    return Ok(AppBlockData {
+        databases: body.databases,
+        data: body.data,
+        values,
+        missing,
+        problem: None,
+    });
+}
+
+/// The property names of each connected database a property setting picks from, by key; none without such a setting
+fn property_names(
+    root: &Path,
+    databases: &BTreeMap<String, String>,
+    settings: &[AppSetting],
+) -> BTreeMap<String, Vec<String>> {
+    if !settings.iter().any(|s| s.kind == AppSettingKind::Property) {
+        return BTreeMap::new();
+    }
+    let Ok(schemas) = Schemas::load(root) else {
+        return BTreeMap::new();
+    };
+    return databases
+        .iter()
+        .filter_map(|(key, folder)| {
+            let schema = schemas.databases.get(folder.trim_matches('/'))?;
+            Some((
+                key.clone(),
+                schema.properties.iter().map(|p| p.name.clone()).collect(),
+            ))
+        })
+        .collect();
+}
+
+/// The workspace's databases that fit each of the app's database shapes, by key: those with a property of each type
+/// its template names, by folder
+#[tauri::command(async)]
+#[specta::specta]
+pub fn fitting_databases(
+    root_path: String,
+    id: String,
+) -> Result<BTreeMap<String, Vec<String>>, KiokuError> {
+    let root = root(&root_path)?;
+    let info =
+        apps::info(&root, &id).ok_or_else(|| KiokuError::not_found(format!("No app {id}")))?;
+    let shapes = info.manifest.map(|m| m.databases).unwrap_or_default();
+    let schemas = Schemas::load(&root)?;
+    let types: Vec<(String, Vec<PropertyType>)> = schemas
+        .folders()
+        .into_iter()
+        .filter_map(|folder| {
+            let read = schemas.definition(&folder)?;
+            let database = definition::database(&folder, &read, &schemas);
+            let kinds = database.properties.iter().map(|p| p.kind).collect();
+            Some((folder, kinds))
+        })
+        .collect();
+    return Ok(shapes
+        .iter()
+        .map(|shape| {
+            let fitting = types
+                .iter()
+                .filter(|(_, kinds)| shape.fits(kinds))
+                .map(|(folder, _)| folder.clone())
+                .collect();
+            (shape.key.clone(), fitting)
+        })
+        .collect());
 }

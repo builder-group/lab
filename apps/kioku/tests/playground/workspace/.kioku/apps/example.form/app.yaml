@@ -1,0 +1,46 @@
+id: example.form
+name: Form
+version: 1.0.0
+description: A form on a page that adds a row to a database from the fields you pick.
+icon: 📝
+author: Kioku
+api: 1
+databases:
+  entries:
+    label: Responses
+    description: Where each sent form becomes a row, its title from Name and the fields you pick.
+    properties:
+      Date: date
+      Notes: text
+blocks:
+  - name: form
+    label: Form
+    description: Fields of a database to fill in; Add makes a row of them and says it's done.
+    icon: notebook-pen
+    keywords: [form, survey, input, add row, log]
+    entry: form.html
+    database: entries
+    height: 200
+    examples:
+      - "```example.form.form@1\ndatabase: reading-list\nfields: [Author, Rating]\n```\n"
+    settings:
+      fields:
+        type: property
+        label: Fields
+        description: The properties the form asks for, below Name.
+        types: [text, number, select, multi_select, status, date, checkbox, url, email, phone]
+        multiple: true
+        required: true
+      button:
+        type: text
+        label: Button
+        default: Add
+      done:
+        type: text
+        label: When sent
+        description: What the form says once it added the row.
+        default: Added. Thank you!
+permissions:
+  - database: entries
+    can: [read, create]
+    reason: Reads the database's fields to show them, and adds a row when you send the form.

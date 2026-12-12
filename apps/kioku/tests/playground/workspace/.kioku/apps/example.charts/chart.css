@@ -1,0 +1,63 @@
+/* The chart's look on Kioku's variables, so it follows the theme */
+
+[hidden] {
+	display: none !important;
+}
+
+.chart {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 4px 2px;
+}
+
+.chart figcaption {
+	font-size: var(--kioku-small-size);
+}
+
+.chart-plot svg {
+	display: block;
+	width: 100%;
+	overflow: visible;
+}
+
+.chart-plot text {
+	fill: var(--kioku-text-muted);
+	font-family: var(--kioku-font);
+	font-size: 11px;
+}
+
+.chart-axis {
+	stroke: var(--kioku-line);
+}
+
+.chart-number {
+	font-size: 40px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+}
+
+.chart-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--kioku-small-size);
+	color: var(--kioku-text-muted);
+}
+
+.chart-legend li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.chart-swatch {
+	width: 8px;
+	height: 8px;
+	border-radius: 2px;
+}

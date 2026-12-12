@@ -68,6 +68,19 @@ async function openApps(page: Page): Promise<void> {
 		.click();
 }
 
+/** Opens the block's Settings from its block menu, the block selected by ↓ from the line `before` it */
+async function openSettings(page: Page, before: string): Promise<Locator> {
+	await editor(page).getByText(before, { exact: true }).click();
+	await page.keyboard.press('End');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Meta+/');
+	await page
+		.getByRole('dialog', { name: 'Block actions' })
+		.getByRole('option', { name: 'Settings' })
+		.click();
+	return page.locator('[data-app-settings]');
+}
+
 async function openWorkouts(page: Page, playground: TWorkspace): Promise<void> {
 	await page.clock.setFixedTime(TODAY);
 	await openPage(page, playground, 'Workouts', HEATMAP);
@@ -307,11 +320,6 @@ test.describe('apps', () => {
 					: ''
 			)
 			.toMatch(/Date: 2026-09-06[\s\S]*Workout: true/);
-
-		// The habit is the block's own data, kept in its fence
-		await app.getByRole('combobox', { name: 'Habit' }).selectOption('Read');
-		await expect.poll(() => playground.read('Workouts.md')).toContain('habit: Read');
-		await expect(app.getByRole('button', { name: '2026-09-07: done' })).toBeVisible();
 	});
 
 	test("should keep an app block's YAML out of sight until Edit YAML opens it under the block, which Undo takes back", async ({
@@ -477,5 +485,216 @@ test.describe('apps', () => {
 		await allow(page, 'Reach');
 		// Through Kioku it is refused for the origin; the page's own fetch is refused by its policy
 		await expect(appFrame(page, 'Reach: Probe').locator('#out')).toHaveText('not_allowed blocked');
+	});
+
+	test("should set up a block from its Settings, picking from the database's checkboxes, without YAML", async ({
+		page,
+		playground
+	}) => {
+		await page.clock.setFixedTime(TODAY);
+		await openPage(
+			page,
+			playground,
+			'Habit',
+			'---\ntitle: Habit\n---\nBefore\n\n```example.habits.heatmap@1\ndatabase: daily-tracking\n```\n'
+		);
+		await allow(page, 'Habits');
+		// A required setting without a value: one line saying so, not an error from the app's page
+		const setUp = page.getByRole('group', { name: 'Set up Habit heatmap' });
+		await expect(setUp).toContainText('Choose its habit to show it.');
+		await expect(page.locator('iframe[title="Habits: Habit heatmap"]')).toHaveCount(0);
+		await setUp.getByRole('button', { name: 'Set up' }).click();
+
+		// The property picker offers the connected database's checkboxes only
+		const settings = page.locator('[data-app-settings]');
+		await expect(settings).toContainText('Habit heatmap settings');
+		await settings.getByRole('combobox', { name: 'Habit' }).click();
+		await expect(page.getByRole('option', { name: 'Workout' })).toBeVisible();
+		await expect(page.getByRole('option', { name: 'Meditate' })).toBeVisible();
+		await expect(page.getByRole('option', { name: 'Steps' })).toHaveCount(0);
+		await page.getByRole('option', { name: 'Read' }).click();
+		await expect.poll(() => playground.read('Habit.md')).toContain('habit: Read');
+		const app = appFrame(page, 'Habits: Habit heatmap');
+		await expect(app.getByLabel('Days')).toBeVisible();
+
+		// A number, written as it is left; its default isn't written while it stays as it is
+		const weeks = settings.getByRole('textbox', { name: 'Weeks' });
+		await expect(weeks).toHaveValue('26');
+		await weeks.fill('4');
+		await weeks.press('Enter');
+		await expect
+			.poll(() => playground.read('Habit.md'))
+			.toContain('database: daily-tracking\nhabit: Read\nweeks: 4\n```');
+		await page.keyboard.press('Escape');
+		await expect(settings).toHaveCount(0);
+
+		// The block menu opens it again, with what the block holds now
+		const again = await openSettings(page, 'Before');
+		await expect(again.getByRole('combobox', { name: 'Habit' })).toContainText('Read');
+		await expect(again.getByRole('textbox', { name: 'Weeks' })).toHaveValue('4');
+	});
+
+	test('should connect a block to two databases, one at a time, and show rows of both', async ({
+		page,
+		playground
+	}) => {
+		await page.clock.setFixedTime(TODAY);
+		await openPage(
+			page,
+			playground,
+			'Today',
+			'---\ntitle: Today\n---\n```example.today.today@1\n```\n'
+		);
+		// Each database the block needs, in the manifest's order, from those that fit its template
+		const tasks = page.getByRole('group', { name: 'Connect Today' });
+		await expect(tasks).toContainText(
+			'Pick your tasks, a database with date and status properties.'
+		);
+		await tasks.getByRole('button', { name: 'Actions', exact: true }).click();
+		await expect(tasks).toContainText('Pick your daily log');
+		await expect(tasks.getByRole('button', { name: 'Actions', exact: true })).toHaveCount(0);
+		await tasks.getByRole('button', { name: 'Daily Tracking', exact: true }).click();
+		await expect
+			.poll(() => playground.read('Today.md'))
+			.toContain(
+				'```example.today.today@1\ndatabases:\n  tasks: actions\n  days: daily-tracking\n```'
+			);
+
+		// Connecting allowed the app those databases; its OK covers both
+		await allow(page, 'Today');
+		const app = appFrame(page, 'Today: Today');
+		const due = app.getByRole('list', { name: 'Tasks due' });
+		await expect(due.getByRole('listitem')).not.toHaveCount(0);
+		await expect(due).not.toContainText('Book gym bag 7');
+		await expect(
+			app.getByRole('group', { name: 'Habits' }).getByRole('button', { name: 'Workout' })
+		).toBeVisible();
+
+		// A habit checked writes the daily log, the database it names by its key
+		await app.getByRole('button', { name: 'Read' }).click();
+		await expect
+			.poll(() => playground.read('daily-tracking/2026-11-05.md'))
+			.toContain('Read: true');
+	});
+
+	test("should create a database from the app's template when none fits, then connect it", async ({
+		page,
+		playground
+	}) => {
+		await openPage(
+			page,
+			playground,
+			'Signups',
+			'---\ntitle: Signups\n---\n```example.form.form@1\n```\n'
+		);
+		const card = page.getByRole('group', { name: 'Connect Form' });
+		await expect(card).toContainText('None fits yet, so Kioku can make one.');
+		await card.getByRole('button', { name: 'Create “Responses”' }).click();
+		// The database, with the template's properties, through the same write as New database
+		await expect
+			.poll(async () =>
+				(await playground.exists('responses/database.yaml'))
+					? await playground.read('responses/database.yaml')
+					: ''
+			)
+			.toMatch(
+				/title: Responses[\s\S]*name: Date\n {4}type: date[\s\S]*name: Notes\n {4}type: text/
+			);
+		await expect.poll(() => playground.read('Signups.md')).toContain('database: responses');
+
+		// Then its one required setting, the fields, set up from Settings
+		await allow(page, 'Form');
+		await page
+			.getByRole('group', { name: 'Set up Form' })
+			.getByRole('button', { name: 'Set up' })
+			.click();
+		const settings = page.locator('[data-app-settings]');
+		await settings.getByRole('menuitem', { name: /^Fields/ }).click();
+		await page.getByRole('menuitem', { name: 'Notes' }).click();
+		await expect.poll(() => playground.read('Signups.md')).toContain('fields:\n  - Notes');
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+
+		// The form adds a row and says so
+		const form = appFrame(page, 'Form: Form');
+		await form.getByLabel('Name').fill('Ada');
+		await form.getByLabel('Notes').fill('Comes on Friday');
+		await form.getByRole('button', { name: 'Add' }).click();
+		await expect(form.getByText('Added. Thank you!')).toBeVisible();
+		await expect
+			.poll(async () =>
+				(await playground.exists('responses/ada.md'))
+					? await playground.read('responses/ada.md')
+					: ''
+			)
+			.toContain('Notes: Comes on Friday');
+	});
+
+	test('should draw a chart of a database and change it from its Settings, as a block and as a view', async ({
+		page,
+		playground
+	}) => {
+		await openPage(
+			page,
+			playground,
+			'Chart',
+			'---\ntitle: Chart\n---\nBefore\n\n```example.charts.chart@1\ndatabase: actions\ngroup: Status\n```\n'
+		);
+		await allow(page, 'Charts');
+		const chart = appFrame(page, 'Charts: Chart');
+		await expect(chart.getByText('Rows by Status')).toBeVisible();
+		await expect(chart.getByRole('img')).toHaveAttribute(
+			'aria-label',
+			/^Rows by Status: To do \d+, Doing \d+, Done \d+$/
+		);
+
+		// The chart's kind from its Settings: one number of all the rows
+		const settings = await openSettings(page, 'Before');
+		await settings.getByRole('combobox', { name: 'Chart' }).click();
+		await page.getByRole('option', { name: 'Number' }).click();
+		await expect.poll(() => playground.read('Chart.md')).toContain('chart: number');
+		await expect(chart.locator('.chart-number')).toHaveText('21');
+
+		// As a view, its settings are the view's, under View settings › Layout, kept in database.yaml
+		const schema = await playground.read('actions/database.yaml');
+		await playground.write(
+			'actions/database.yaml',
+			schema.replace('views:\n', 'views:\n  - name: Chart\n    type: example.charts.chart\n')
+		);
+		await openDatabase(page, 'Actions');
+		await page.getByRole('button', { name: 'Chart', exact: true }).click();
+		const view = appFrame(page, 'Charts: Chart');
+		// Without a pick, the first select or status
+		await expect(view.getByText('Rows by Status')).toBeVisible();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		await page.getByRole('combobox', { name: 'Group by' }).click();
+		await page.getByRole('option', { name: 'Priority' }).click();
+		await expect
+			.poll(() => playground.read('actions/database.yaml'))
+			.toMatch(/name: Chart\n {4}type: example\.charts\.chart\n {4}settings:\n {6}group: Priority/);
+		await expect(view.getByText('Rows by Priority')).toBeVisible();
+	});
+
+	test("should show each of the playground's new examples as its page has it", async ({
+		page,
+		playground
+	}) => {
+		// The fences of the playground's Apps page, on a page of their own
+		const apps = await playground.read('blocks/apps.md');
+		const fences = ['charts', 'form', 'today'].map(
+			(name) => new RegExp(`\`\`\`example\\.${name}\\.[\\s\\S]*?\`\`\`\\n`).exec(apps)?.[0] ?? ''
+		);
+		await page.clock.setFixedTime(TODAY);
+		await openPage(page, playground, 'Examples', `---\ntitle: Examples\n---\n${fences.join('\n')}`);
+		for (const app of ['Charts', 'Form', 'Today']) {
+			await allow(page, app);
+		}
+		await expect(appFrame(page, 'Charts: Chart').getByText('Rows by Status')).toBeVisible();
+		await expect(appFrame(page, 'Form: Form').getByLabel('Priority')).toBeVisible();
+		await expect(appFrame(page, 'Form: Form').getByLabel('Due')).toBeVisible();
+		await expect(
+			appFrame(page, 'Today: Today').getByRole('heading', { name: 'Thursday, November 5' })
+		).toBeVisible();
 	});
 });

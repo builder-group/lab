@@ -30,6 +30,35 @@ database: actions
 minutes: 25
 ```
 
+## Charts
+
+The actions by status. Pick the chart, what it groups by and what it adds up in the block's Settings.
+
+```example.charts.chart@1
+database: actions
+group: Status
+```
+
+## Form
+
+A form that adds an action.
+
+```example.form.form@1
+database: actions
+fields: [Priority, Due]
+```
+
+## Today
+
+The actions due and today's habits, from two databases.
+
+```example.today.today@1
+databases:
+  tasks: actions
+  days: daily-tracking
+habits: [Workout, Read]
+```
+
 ## A block of a missing app
 
 ```example.tasks.board@1

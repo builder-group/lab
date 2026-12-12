@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="form.css" />
+		<script type="module" src="form.js"></script>
+	</head>
+	<body>
+		<form id="form" class="form" aria-label="Form">
+			<div id="fields" class="form-fields"></div>
+			<div class="form-foot">
+				<button id="send" type="submit" class="kioku-primary">Add</button>
+				<span id="problem" class="kioku-muted" hidden></span>
+			</div>
+		</form>
+		<div id="done" class="form-done" hidden>
+			<span id="done-text"></span>
+			<button id="again" type="button">Add another</button>
+		</div>
+	</body>
+</html>

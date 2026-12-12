@@ -1,0 +1,93 @@
+id: example.charts
+name: Charts
+version: 1.0.0
+description: A bar, line or donut chart, or one number, from any database's rows.
+icon: 📊
+author: Kioku
+api: 1
+databases:
+  rows:
+    label: Chart data
+    description: Rows to count by a property, such as a select, a status or a date, with a number to add up.
+    properties:
+      Group: select
+      Amount: number
+blocks:
+  - name: chart
+    label: Chart
+    description: A chart of a database's rows, counted or added up by a property you pick in its settings.
+    icon: chart-column
+    keywords: [chart, graph, bar, line, donut, pie, number, kpi]
+    entry: chart.html
+    database: rows
+    height: 220
+    examples:
+      - "```example.charts.chart@1\ndatabase: actions\nchart: bar\ngroup: Status\n```\n"
+    settings:
+      chart:
+        type: select
+        label: Chart
+        options:
+          - { value: bar, label: Bar }
+          - { value: line, label: Line }
+          - { value: donut, label: Donut }
+          - { value: number, label: Number }
+        default: bar
+      group:
+        type: property
+        label: Group by
+        description: The property whose values the chart counts by.
+        types: [select, status, multi_select, checkbox, date, text]
+        required: true
+      measure:
+        type: select
+        label: Show
+        options:
+          - { value: count, label: Count of rows }
+          - { value: sum, label: Sum }
+          - { value: average, label: Average }
+        default: count
+      value:
+        type: property
+        label: Of
+        description: The number a sum or an average adds up.
+        types: [number]
+views:
+  - name: chart
+    label: Chart
+    description: The view's rows as a chart, counted or added up by a property you pick in View settings.
+    icon: chart-column
+    entry: chart.html
+    database: rows
+    settings:
+      chart:
+        type: select
+        label: Chart
+        options:
+          - { value: bar, label: Bar }
+          - { value: line, label: Line }
+          - { value: donut, label: Donut }
+          - { value: number, label: Number }
+        default: bar
+      group:
+        type: property
+        label: Group by
+        description: The property whose values the chart counts by; the first select or status without one.
+        types: [select, status, multi_select, checkbox, date, text]
+      measure:
+        type: select
+        label: Show
+        options:
+          - { value: count, label: Count of rows }
+          - { value: sum, label: Sum }
+          - { value: average, label: Average }
+        default: count
+      value:
+        type: property
+        label: Of
+        description: The number a sum or an average adds up.
+        types: [number]
+permissions:
+  - database: rows
+    can: [read]
+    reason: Counts the rows and adds up the number you pick, to draw the chart.

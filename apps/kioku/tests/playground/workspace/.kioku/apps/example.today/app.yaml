@@ -1,0 +1,46 @@
+id: example.today
+name: Today
+version: 1.0.0
+description: Your tasks due and today's habits in one block, from two databases.
+icon: 🌅
+author: Kioku
+api: 1
+databases:
+  tasks:
+    label: Tasks
+    description: Tasks with a due date and a status, such as To do, Doing and Done.
+    properties:
+      Due: date
+      Status: status
+  days:
+    label: Daily log
+    description: One row per day, with a date and a checkbox for each habit.
+    properties:
+      Date: date
+      Workout: checkbox
+blocks:
+  - name: today
+    label: Today
+    description: The tasks due by today that aren't done, and today's habits to check.
+    icon: sunrise
+    keywords: [today, start, dashboard, tasks, habits, daily]
+    entry: today.html
+    databases: [tasks, days]
+    height: 220
+    examples:
+      - "```example.today.today@1\ndatabases:\n  tasks: actions\n  days: daily-tracking\nhabits: [Workout, Read]\n```\n"
+    settings:
+      habits:
+        type: property
+        label: Habits
+        description: The checkboxes to check each day; every one without a pick.
+        database: days
+        types: [checkbox]
+        multiple: true
+permissions:
+  - database: tasks
+    can: [read, update]
+    reason: Lists the tasks due by today, and marks one done when you check it.
+  - database: days
+    can: [read, update, create]
+    reason: Shows today's habits, and checks the one you click, making today's row when there is none.

@@ -24,7 +24,7 @@ async function load() {
 	const longitude = Number(data.longitude);
 	$('place').textContent = data.place ?? '';
 	if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-		tell('Set the latitude and longitude in the block's Settings.');
+		tell("Set the latitude and longitude in the block's Settings.");
 		return;
 	}
 	const url =
