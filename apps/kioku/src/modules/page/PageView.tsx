@@ -16,6 +16,8 @@ import { cn } from '@/lib';
 import { PAGE_TITLE, PageFrame } from '@/ui';
 import {
 	PropertyList,
+	readDatabaseAhead,
+	readLinkAhead,
 	TemplateBar,
 	TemplatePicker,
 	useDatabaseSchema,
@@ -383,6 +385,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								onOpenLink={(value, press) =>
 									void workspace.openLink(value, openTargetOf(press), path)
 								}
+								onReadLinkAhead={(value) => readLinkAhead(workspace, value, path)}
 								onLeaveTop={() => {
 									const focusTitle = titleFocusRef.current;
 									focusTitle?.();
@@ -443,7 +446,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								LinkPicker={LinkPicker}
 								createSubPage={(place, kind) =>
 									void tryOrTell(`Couldn't make the ${kind === 'page' ? 'page' : 'database'}`, () =>
-										workspace.maker.createSubPage(path, place, kind)
+										// The block an inline database shows in reads it meanwhile, so it shows with its rows as it is placed
+										workspace.maker.createSubPage(path, place, kind, (folder) =>
+											readDatabaseAhead(workspace, folder, { kind: 'block', thisPath: path })
+										)
 									)
 								}
 								turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}
@@ -540,6 +546,7 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			markChanges={pageMarkDecorations}
 			onChange={() => {}}
 			onOpenLink={(value, press) => void workspace.openLink(value, openTargetOf(press), path)}
+			onReadLinkAhead={(value) => readLinkAhead(workspace, value, path)}
 			watchLinkIcon={(value, onIcon) =>
 				workspace.links.watch(path, value, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))

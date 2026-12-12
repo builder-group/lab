@@ -10,6 +10,7 @@ import {
 	openTwoTabs,
 	settled,
 	sidebar,
+	slide,
 	tableRow,
 	tabPane,
 	test,
@@ -99,6 +100,40 @@ test.describe('tabs', () => {
 		await open.click({ modifiers: ['Meta', 'Shift'] });
 		await expect(windowTab(page, 'Reading list')).toHaveAttribute('aria-selected', 'true');
 		await expect(shelf).toHaveAttribute('aria-selected', 'false');
+	});
+
+	test('should reorder tabs by dragging one along the strip, the others sliding aside, with Escape putting it back', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openTwoTabs(page);
+		await sidebar(page)
+			.getByRole('treeitem', { name: 'Reading list', exact: true })
+			.click({ modifiers: ['Meta'] });
+		const tabs = windowTabs(page);
+		await expect(tabs).toHaveText(['Welcome', 'Garden plan', 'Reading list']);
+		const first = await box(tabs.first());
+		const beforeFirst = { x: first.x + 4, y: first.y + first.height / 2 };
+
+		// Mid-drag the others slide aside by the dragged tab's place, and Escape slides them back
+		await slide(page, tabs.last(), beforeFirst, { isReleased: false });
+		const by = (await box(tabs.nth(2))).width;
+		await expect.poll(async () => (await box(tabs.first())).x).toBeGreaterThan(first.x + by / 2);
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		await expect.poll(async () => (await box(tabs.first())).x).toBeCloseTo(first.x, 0);
+		await expect(tabs).toHaveText(['Welcome', 'Garden plan', 'Reading list']);
+
+		// Let go, it takes the place and stays selected, as a press selects it
+		await slide(page, tabs.last(), beforeFirst);
+		await expect(tabs).toHaveText(['Reading list', 'Welcome', 'Garden plan']);
+		await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+
+		// ⌥ and an arrow moves the tab with the keys
+		await tabs.first().focus();
+		await page.keyboard.press('Alt+ArrowRight');
+		await expect(tabs).toHaveText(['Welcome', 'Reading list', 'Garden plan']);
 	});
 
 	test('should reach the tabs with Tab as one stop, move between them with the arrows and select with Enter', async ({

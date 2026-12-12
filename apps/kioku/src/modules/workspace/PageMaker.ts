@@ -184,18 +184,21 @@ export class PageMaker {
 	 * and `/database` full page do in Notion, so the sidebar nests it. `place` puts the link to it, as Rust writes one,
 	 * in the parent's text, which is written before the new page opens with the caret in its title; the link follows
 	 * the page when the title renames it. An inline database's `place` gets the view block that shows it instead,
-	 * whose title takes the caret once it shows, see `takeNaming`.
+	 * whose title takes the caret once it shows, see `takeNaming`; `onDatabase` gets its folder as soon as it is made, such as
+	 * to read what the block will show while the block's YAML is on its way.
 	 */
 	async createSubPage(
 		parent: string,
 		place: (link: string) => void,
-		kind: 'page' | 'database' | 'inline-database' = 'page'
+		kind: 'page' | 'database' | 'inline-database' = 'page',
+		onDatabase?: (path: string) => void
 	): Promise<string> {
 		const folder = this.subPagesOf(parent);
 		if (kind === 'inline-database') {
 			// Notion's Database - Inline: shown in the page rather than linked, by a view block's YAML as Rust writes it
 			const made = await this.createDatabase(folder, '', false);
 			this.naming.add(made);
+			onDatabase?.(made);
 			try {
 				place(
 					await commands.withViewBlock(this.workspace.root, '', {

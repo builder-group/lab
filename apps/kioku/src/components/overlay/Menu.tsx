@@ -14,6 +14,7 @@ import {
 	OVERLAY_MOTION,
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE,
+	PopupPlace,
 	SUBMENU_COLLISIONS,
 	useComposedRef,
 	usePointAnchor,
@@ -113,7 +114,7 @@ const MenuPopup: React.FC<TMenuPopupProps> = (props) => {
 		>
 			<RememberFocus onOpen={focusReturn.remember} />
 			<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-				{children}
+				<PopupPlace>{children}</PopupPlace>
 			</div>
 		</MenuPrimitive.Popup>
 	);

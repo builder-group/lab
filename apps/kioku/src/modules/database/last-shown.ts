@@ -1,4 +1,5 @@
 import type { WorkspaceCx } from '../workspace';
+import type { TDatabaseSchema } from './database';
 
 /*
  * What databases showed last, their schemas, views as Rust works them out, rows and boards' columns, by what was asked,
@@ -27,4 +28,26 @@ export function remember(workspace: WorkspaceCx, key: string, value: unknown): v
 		}
 		known.delete(oldest);
 	}
+}
+
+/** A schema as read last, with its JSON as the key that tells a read that changed nothing */
+export interface TKnownSchema {
+	key: string;
+	schema: TDatabaseSchema;
+}
+
+/** The schema of the database at `folder` as read last, `null` for none */
+export function recallSchema(workspace: WorkspaceCx, folder: string): TKnownSchema | null {
+	return recall<TKnownSchema>(workspace, `schema:${folder}`);
+}
+
+/** Keeps `schema` as the database at `folder` read last */
+export function rememberSchema(
+	workspace: WorkspaceCx,
+	folder: string,
+	schema: TDatabaseSchema
+): TKnownSchema {
+	const known = { key: JSON.stringify(schema), schema };
+	remember(workspace, `schema:${folder}`, known);
+	return known;
 }

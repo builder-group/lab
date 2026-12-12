@@ -15,7 +15,7 @@ import { usePaneShown } from '@/hooks';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch, watchBusy } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
-import { recall, remember } from './last-shown';
+import { recall, recallSchema, remember, rememberSchema, type TKnownSchema } from './last-shown';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
@@ -71,7 +71,10 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		}
 	}, [reload, exists, changed]);
 
-	const schema = exists && loaded?.schema.folder === folder ? loaded.schema : null;
+	// A schema read ahead, or by another view of the database, shows while this hook reads its own, also once its folder
+	// is named after it started, such as a view block's whose name was on its way
+	const known = loaded?.schema.folder === folder ? loaded : recallSchema(workspace, folder);
+	const schema = exists && known?.schema.folder === folder ? known.schema : null;
 
 	/** Sends an edit of database.yaml to Rust and reads the database again; a refused one throws */
 	const edit = React.useCallback(
@@ -111,44 +114,6 @@ export interface TDatabaseSchemaState {
 	editSchema: (edit: DatabaseEdit) => Promise<DatabaseEdited | null>;
 	/** Reads the database again, such as after a write elsewhere */
 	reload: () => Promise<void>;
-}
-
-/**
- * Reads the schema of the database at `folder` before it shows, such as as the pointer goes down on its sidebar row, so
- * its page opens with its title and views at once; nothing when one is known already, which its page reads again
- */
-export function readSchemaAhead(workspace: WorkspaceCx, folder: string): void {
-	if (recallSchema(workspace, folder) != null) {
-		return;
-	}
-	commands.readDatabase(workspace.root, folder).then(
-		(schema) => {
-			if (schema != null && recallSchema(workspace, folder) == null) {
-				rememberSchema(workspace, folder, schema);
-			}
-		},
-		() => undefined
-	);
-}
-
-// A schema as read last, with its JSON as the key that tells a read that changed nothing
-interface TKnownSchema {
-	key: string;
-	schema: TDatabaseSchema;
-}
-
-function recallSchema(workspace: WorkspaceCx, folder: string): TKnownSchema | null {
-	return recall<TKnownSchema>(workspace, `schema:${folder}`);
-}
-
-function rememberSchema(
-	workspace: WorkspaceCx,
-	folder: string,
-	schema: TDatabaseSchema
-): TKnownSchema {
-	const known = { key: JSON.stringify(schema), schema };
-	remember(workspace, `schema:${folder}`, known);
-	return known;
 }
 
 /**
@@ -366,7 +331,7 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		error: string | null;
 		revision: number;
 	} | null>(() => {
-		const known = key == null ? null : recall<RowPage>(workspace, `rows:${key}`);
+		const known = key == null ? null : recall<RowPage>(workspace, rowsKey(key));
 		return key == null || known == null ? null : { key, page: known, error: null, revision: -1 };
 	});
 	// Until the first answer, every database counts as read
@@ -385,8 +350,7 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		commands
 			.queryRows(workspace.root, asked)
 			.then((result) => {
-				rememberRows(workspace, result.rows);
-				remember(workspace, `rows:${key}`, result);
+				rememberRowPage(workspace, asked, result);
 				if (isCurrent) {
 					setPage({ key, page: result, error: null, revision });
 				}
@@ -439,6 +403,19 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		isStale: page?.key !== key,
 		reload
 	};
+}
+
+/**
+ * Keeps `page` as what `query` read last, which `useDatabaseRows` shows at once for the same query, such as rows read
+ * ahead of a view showing, with its rows' values for `lastRowValues`
+ */
+export function rememberRowPage(workspace: WorkspaceCx, query: RowQuery, page: RowPage): void {
+	rememberRows(workspace, page.rows);
+	remember(workspace, rowsKey(JSON.stringify(query)), page);
+}
+
+function rowsKey(query: string): string {
+	return `rows:${query}`;
 }
 
 // The values of the rows queried last, by path, so a row's page, such as in the peek, shows its computed values at

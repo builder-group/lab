@@ -28,6 +28,8 @@ export interface TLinksCapability {
 	 * link to a block its anchor after it, `page#^id`, which opens the page at the block
 	 */
 	openPage: (target: string, press?: TLinkPress) => void;
+	/** Reads the page a `[[link]]` names before it opens, as the button goes down on the link, so it shows at once */
+	readPageAhead?: (target: string) => void;
 	/** Opens a web link, such as a linked image's or file's `https://…`, in the browser */
 	openUrl: (url: string) => void;
 	/**

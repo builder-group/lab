@@ -214,22 +214,28 @@ function mathView(
 
 /**
  * Opens the page a clicked link points at, or the link of a clicked link row, and a clicked web link in the browser,
- * as Notion does. Pressing one never selects it or places the caret, so nothing flashes before it opens; Shift-click
+ * as Notion does, reading the page ahead as the button goes down (`readAhead`). Pressing one never selects it or places the caret, so nothing flashes before it opens; Shift-click
  * places the caret in a web link's text, and arrow keys reach it too.
  */
 export function linkClicks(
 	openLink: (target: string, press: TLinkPress) => void,
-	openUrl: (url: string) => void
+	openUrl: (url: string) => void,
+	readAhead?: (target: string) => void
 ): Plugin {
 	return new Plugin({
 		key: new PluginKey('kioku-kernel-link-clicks'),
 		props: {
 			handleDOMEvents: {
 				mousedown: (_view, event) => {
-					if (event.button !== 0 || isSelecting(event) || clickedLink(event.target) == null) {
+					const link = clickedLink(event.target);
+					if (event.button !== 0 || isSelecting(event) || link == null) {
 						return false;
 					}
 					event.preventDefault();
+					// The page is read as the button goes down, so it shows as the click opens it
+					if (link.dataset['type'] === 'wikilink') {
+						readAhead?.(linkValue(link));
+					}
 					return true;
 				},
 				click: (_view, event) => {

@@ -228,6 +228,45 @@ const ACTIONS: Record<string, TAction> = {
 			}
 		}
 	},
+	'inline-database': {
+		usage:
+			"inline-database <page>: Database - Inline typed in a page, its typing saved first, the block's YAML and what the block reads to show, then its delete",
+		run: async ({ call, root, args: [page], rounds }) => {
+			const file = need(page, 'inline-database needs a page');
+			const folder = file.replace(/\.md$/, '');
+			for (let round = 1; round <= rounds; round++) {
+				const text = (await call('read_text', { rootPath: root, path: file })) as string;
+				// The / typed and taken out again, which the parent's typing saves before Rust writes its order
+				await call('save_page', {
+					rootPath: root,
+					path: file,
+					content: `${text.trimEnd()}\n\nTyped ${String(round)}\n`,
+					base: text
+				});
+				const made = (await call('create_database', {
+					rootPath: root,
+					folder,
+					title: '',
+					lastAmong: null
+				})) as TPage;
+				const source = (await call('with_view_block', {
+					rootPath: root,
+					source: '',
+					edit: { kind: 'setDatabase', database: made.path }
+				})) as string;
+				await call('read_view_block', { rootPath: root, source });
+				await call('find_databases', { rootPath: root, names: [made.path] });
+				const read = (await call('read_database', {
+					rootPath: root,
+					database: made.path
+				})) as TDatabase;
+				const query = await viewQuery(call, read, { kind: 'shown', view: read.views[0] }, file);
+				await call('query_rows', { rootPath: root, query: { ...query, offset: 0, limit: 10 } });
+				await call('remove_path', { rootPath: root, path: made.path });
+				await windowReads(call, root, 'taken');
+			}
+		}
+	},
 	'new-row': {
 		usage:
 			"new-row <folder>: New in a database's first view, from its default template, while the view queries its rows again, then its delete",

@@ -12,6 +12,7 @@ import {
 import { IMPORT_REPORT, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { relativeTime } from '@/lib';
+import { readPathAhead } from '../../database';
 import { PagePreviewPane } from '../../page';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
@@ -325,8 +326,8 @@ const WorkspacePaletteBody: React.FC<TBodyProps> = (props) => {
 			groups={groups}
 			isSearching={isSearching}
 			onRun={run}
-			// The highlighted page is read ahead, so ↵ opens it at once
-			onHighlight={(item) => item.path != null && workspace.readAhead(item.path)}
+			// The highlighted page or database is read ahead, so ↵ opens it at once
+			onHighlight={(item) => item.path != null && readPathAhead(workspace, item.path)}
 			renderPreview={(item, typed) =>
 				item.path != null ? (
 					<PagePreviewPane

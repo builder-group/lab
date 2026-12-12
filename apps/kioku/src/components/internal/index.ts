@@ -11,4 +11,5 @@ export * from './point-anchor';
 export * from './popup-opener';
 export * from './state-props';
 export * from './submenu-place';
+export * from './toolbar-root';
 export * from './track';

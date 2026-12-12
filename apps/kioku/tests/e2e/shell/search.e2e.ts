@@ -10,6 +10,7 @@ import {
 	shownPane,
 	sidebar,
 	sidebarTab,
+	tableRow,
 	test,
 	windowTabs
 } from '../test';
@@ -51,6 +52,26 @@ test.describe('command palette', () => {
 		await expect(pane.getByRole('textbox', { name: 'Page title' })).toHaveText('Trips');
 		await expect(pane.getByRole('textbox', { name: 'Page text' })).toContainText('Where we went.');
 		release();
+	});
+
+	test('should open the database ↵ picks with its rows at once, read ahead while its row was highlighted', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const palette = await openPalette(page, 'Reading list');
+		await expect(palette.getByRole('option').first()).toContainText('Reading list');
+		await settled(page);
+		const releaseSchema = await holdCalls(page, 'read_database');
+		const releaseViews = await holdCalls(page, 'view_queries');
+		const releaseRows = await holdCalls(page, 'query_rows');
+		await page.keyboard.press('Enter');
+		const pane = shownPane(page);
+		await expect(pane.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(tableRow(page, 'Piranesi')).toBeVisible();
+		releaseSchema();
+		releaseViews();
+		releaseRows();
 	});
 
 	test('should find a page by its title and by text inside it @smoke', async ({

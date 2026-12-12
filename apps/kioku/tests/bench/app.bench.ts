@@ -129,6 +129,7 @@ test('time the day-to-day actions on a big workspace', async ({ page }) => {
 			['typing', () => typing(page)],
 			['menus', () => menus(page)],
 			['rows', () => rows(page)],
+			['inline', () => inlineDatabase(page)],
 			['history', () => history(page)],
 			['startup', () => startup(page, workspace.root)],
 			// Last, since a version may start git's gc in the background, as after `git commit`
@@ -496,6 +497,33 @@ async function rows(page: Page): Promise<void> {
 		await settle(page, 1000);
 	}
 	record('Create a row with New', BUDGET.click, created);
+}
+
+/** Database - Inline from the / menu in a note, to the new database's title taking the caret over its table */
+async function inlineDatabase(page: Page): Promise<void> {
+	const made: number[] = [];
+	for (let run = 0; run < RUNS; run++) {
+		await openElsewhere(page, BENCH_PAGES.note(run));
+		const text = page.getByRole('textbox', { name: 'Page text' });
+		await text.locator(':scope > .kk-block[data-kind="text"]').last().click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database');
+		const menu = page.getByRole('listbox', { name: 'Blocks' });
+		await expect(menu.getByRole('option').first()).toHaveAccessibleName('Database - Inline');
+		await settle(page);
+		made.push(
+			await timeInput(
+				page,
+				() => page.keyboard.press('Enter'),
+				`() => document.activeElement?.closest('[aria-label="Database title"]') != null &&
+					document.querySelector('main .kioku-view-block [role="grid"]') != null`
+			)
+		);
+		await page.keyboard.press('Escape');
+		await settle(page, 1000);
+	}
+	record('Make a database with Database - Inline', BUDGET.click, made);
 }
 
 /** A journal page's history in its panel, and each of its last versions opened in place, to its changes drawn */

@@ -1,6 +1,5 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { flushSync } from 'react-dom';
 import {
 	ArrowRightToLineIcon,
 	CircleXIcon,
@@ -22,6 +21,8 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
+	SortableItem,
+	SortableList,
 	Tab,
 	TabTrack,
 	ToolbarCapsule,
@@ -119,11 +120,28 @@ interface TAppTrackProps {
 const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 	const { shell, shown: place, isCommandHeld } = props;
 	const isShown = place === 'workspace';
-	const { tabs } = useWorkspace();
+	const workspace = useWorkspace();
+	const { tabs } = workspace;
 	const { list, currentId } = useFeatureState(tabs.$tabs);
 	const shown = useLeavingTabs(list);
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const startDrag = useTabReorder(shell, listRef);
+	const ids = React.useMemo(() => list.map((tab) => tab.id), [list]);
+	const moveTab = React.useCallback(
+		(from: number, to: number) => {
+			const id = list[from]?.id;
+			if (id != null) {
+				tabs.move(id, to);
+			}
+		},
+		[list, tabs]
+	);
+	const nameOf = React.useCallback(
+		(id: string): string => {
+			const path = list.find((tab) => tab.id === id)?.path;
+			return path == null ? 'New tab' : workspace.tree.pageTitle(path);
+		},
+		[list, workspace]
+	);
 	// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
 	const count = list.length;
 
@@ -135,8 +153,13 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 	}, [currentId, list.length, isShown]);
 
 	return (
-		<div
+		// Dragged along the strip, a tab lifts after a few pixels, so a press still selects it, and the others slide aside
+		<SortableList
 			ref={listRef}
+			axis="x"
+			items={ids}
+			onMove={moveTab}
+			nameOf={nameOf}
 			data-tauri-drag-region
 			role="tablist"
 			aria-label="Tabs"
@@ -155,11 +178,15 @@ const WorkspaceTabs: React.FC<TWorkspaceTabsProps> = (props) => {
 						hasOthers={list.length > 1}
 						digit={isCommandHeld && !isLeaving ? jumpDigit(index, count) : null}
 						onSelect={() => shell.window.showTab(tab.id)}
-						onPointerDown={(e) => startDrag(e, tab.id)}
+						onPointerDown={(e) => {
+							if (e.button === 0) {
+								shell.window.showTab(tab.id);
+							}
+						}}
 					/>
 				);
 			})}
-		</div>
+		</SortableList>
 	);
 };
 
@@ -404,6 +431,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 
 	return (
 		<TabChip
+			sortId={tab.id}
 			title={title}
 			isCurrent={isCurrent}
 			hasClose={digit == null}
@@ -439,38 +467,50 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 
 /** A tab of the strip with its keys, its × and the menu a right-click opens, Close first */
 const TabChip: React.FC<TTabChipProps> = (props) => {
-	const { title, isCurrent, hasClose = true, face, menu, onPointerDown, onSelect, onClose } = props;
+	const {
+		sortId,
+		title,
+		isCurrent,
+		hasClose = true,
+		face,
+		menu,
+		onPointerDown,
+		onSelect,
+		onClose
+	} = props;
+	const tab = (
+		<div
+			role="tab"
+			aria-selected={isCurrent}
+			data-current={isCurrent ? '' : undefined}
+			aria-label={title}
+			// One stop in the Tab order, the current tab, as a tab list's: the arrows move between tabs
+			tabIndex={isCurrent ? 0 : -1}
+			onPointerDown={onPointerDown}
+			// Leaves the focus where it was, such as in the page, and keeps a middle press from scrolling
+			onMouseDown={(e) => e.preventDefault()}
+			// Middle click closes
+			onMouseUp={(e) => {
+				if (e.button === 1) {
+					onClose();
+				}
+			}}
+			// ⌥ and an arrow moves the tab instead, see `SortableItem`
+			onKeyDown={(e) => {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					onSelect();
+				} else if (!e.altKey && focusNeighbor(e.currentTarget, e.key)) {
+					e.preventDefault();
+				}
+			}}
+			className={STRIP_TAB}
+		/>
+	);
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger
-				render={
-					<div
-						role="tab"
-						aria-selected={isCurrent}
-						data-current={isCurrent ? '' : undefined}
-						aria-label={title}
-						// One stop in the Tab order, the current tab, as a tab list's: the arrows move between tabs
-						tabIndex={isCurrent ? 0 : -1}
-						onPointerDown={onPointerDown}
-						// Leaves the focus where it was, such as in the page, and keeps a middle press from scrolling
-						onMouseDown={(e) => e.preventDefault()}
-						// Middle click closes
-						onMouseUp={(e) => {
-							if (e.button === 1) {
-								onClose();
-							}
-						}}
-						onKeyDown={(e) => {
-							if (e.key === 'Enter' || e.key === ' ') {
-								e.preventDefault();
-								onSelect();
-							} else if (focusNeighbor(e.currentTarget, e.key)) {
-								e.preventDefault();
-							}
-						}}
-						className={STRIP_TAB}
-					/>
-				}
+				render={sortId == null ? tab : <SortableItem id={sortId} isHandle render={tab} />}
 			>
 				{face}
 				{hasClose ? <TabClose isCurrent={isCurrent} onClose={onClose} /> : null}
@@ -488,6 +528,8 @@ const TabChip: React.FC<TTabChipProps> = (props) => {
 };
 
 interface TTabChipProps {
+	/** Its id in the strip's sortable list, for a tab that drags into another place */
+	sortId?: string;
 	title: string;
 	isCurrent: boolean;
 	/** Whether its × shows on hover, not while its ⌘ digit does */
@@ -504,7 +546,7 @@ interface TTabChipProps {
 // The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
 const STRIP_TAB = cn(
 	WINDOW_TAB,
-	'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden data-dragging:z-10',
+	'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden',
 	'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] motion-reduce:[transition-duration:100ms,100ms,100ms,100ms,0s,0s,var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
 );
 
@@ -619,78 +661,4 @@ function useIsCommandHeld(): boolean {
 		};
 	}, []);
 	return isHeld;
-}
-
-/**
- * Selects a tab on press and reorders it by dragging, once it has moved 4px. The tab follows the
- * pointer, and takes a neighbor's place once its middle passes the neighbor's.
- */
-function useTabReorder(
-	shell: ShellCx,
-	listRef: React.RefObject<HTMLElement | null>
-): (e: React.PointerEvent<HTMLElement>, id: string) => void {
-	const { tabs } = useWorkspace();
-	return React.useCallback(
-		(e, id) => {
-			if (e.button !== 0) {
-				return;
-			}
-			shell.window.showTab(id);
-			const tab = e.currentTarget;
-			const pointerId = e.pointerId;
-			let originX = e.clientX;
-			let isDragging = false;
-
-			const row = (): HTMLElement[] =>
-				Array.from(listRef.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
-			const onMove = (event: PointerEvent): void => {
-				if (!isDragging) {
-					if (Math.abs(event.clientX - originX) < 4) {
-						return;
-					}
-					isDragging = true;
-					tab.setPointerCapture(pointerId);
-					tab.dataset['dragging'] = '';
-				}
-				const before = row();
-				const index = before.indexOf(tab);
-				const next = before[index + 1];
-				const previous = before[index - 1];
-				const middle = tab.offsetLeft + event.clientX - originX + tab.offsetWidth / 2;
-				const target =
-					next != null && middle > next.offsetLeft + next.offsetWidth / 2
-						? index + 1
-						: previous != null && middle < previous.offsetLeft + previous.offsetWidth / 2
-							? index - 1
-							: index;
-				if (target !== index) {
-					const left = tab.offsetLeft;
-					// Rendered at once, so the tab is measured in its new place right away
-					// eslint-disable-next-line @eslint-react/dom-no-flush-sync
-					flushSync(() => tabs.move(id, target));
-					originX += tab.offsetLeft - left;
-				}
-				// Kept within the row of tabs
-				const after = row();
-				const first = after[0] ?? tab;
-				const last = after.at(-1) ?? tab;
-				const offset = Math.min(
-					Math.max(event.clientX - originX, first.offsetLeft - tab.offsetLeft),
-					last.offsetLeft + last.offsetWidth - tab.offsetLeft - tab.offsetWidth
-				);
-				tab.style.translate = `${offset}px 0`;
-			};
-			const onEnd = (): void => {
-				window.removeEventListener('pointermove', onMove);
-				window.removeEventListener('pointerup', onEnd);
-				window.removeEventListener('pointercancel', onEnd);
-				tab.style.translate = '';
-				delete tab.dataset['dragging'];
-			};
-			window.addEventListener('pointermove', onMove);
-			window.addEventListener('pointerup', onEnd);
-			window.addEventListener('pointercancel', onEnd);
-		},
-		[shell, tabs, listRef]
-	);
 }
