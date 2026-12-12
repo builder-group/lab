@@ -139,6 +139,7 @@ export {
 export { Switch, SwitchMark } from './input/Switch';
 
 // Overlay
+export { AnchoredCard, type TAnchoredCardProps } from './overlay/AnchoredCard';
 export {
 	Dialog,
 	DialogBody,

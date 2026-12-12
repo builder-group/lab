@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
@@ -363,7 +364,7 @@ test.describe('page previews', () => {
 			'Plans',
 			'See [[trip/packing]] first.\n\n[[trip/packing#^fuses|the fuses]]\n'
 		);
-		const card = page.getByRole('dialog', { name: 'Page preview' });
+		const card = page.locator('[data-page-preview]');
 
 		// A link in text: the page's icon, where it is, its title and its first lines
 		await editor(page).getByRole('link', { name: 'Packing' }).hover();
@@ -371,6 +372,19 @@ test.describe('page previews', () => {
 		await expect(card).toContainText('Packing');
 		await expect(card).toContainText('Tent and stove.');
 		await expect(card).toContainText('Fuses for the van.');
+		// Under the link's text, its left edge level with the text's
+		const label = editor(page)
+			.getByRole('link', { name: 'Packing' })
+			.locator('.kioku-wikilink-label');
+		await expect
+			.poll(async () => {
+				const [text, shown] = [await box(label), await box(card)];
+				return [
+					shown.y >= text.y + text.height && shown.y - (text.y + text.height) <= 8,
+					Math.abs(shown.x - text.x) <= 1
+				];
+			})
+			.toEqual([true, true]);
 
 		// A file dragged in from another app hides it and shows none until its drop, as it passes over links without
 		// leaving them
@@ -423,6 +437,28 @@ test.describe('page previews', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Packing');
 	});
 
+	test('should show a preview above its link where the window has no room below', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('trip/packing.md', titled('Packing', 'Tent and stove.\n'));
+		const lines = Array.from({ length: 40 }, (_, i) => `Line ${String(i + 1)}.`).join('\n\n');
+		await openTitledPage(page, workspace, 'Plans', `${lines}\n\nSee [[trip/packing]] last.\n`);
+		const card = page.locator('[data-page-preview]');
+		const link = editor(page).getByRole('link', { name: 'Packing' });
+		await link.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+		await link.hover();
+		await expect(card).toContainText('Tent and stove.');
+		await expect
+			.poll(async () => {
+				const [text, shown] = [await box(link.locator('.kioku-wikilink-label')), await box(card)];
+				return shown.y + shown.height <= text.y;
+			})
+			.toBe(true);
+		await page.mouse.move(0, 0);
+		await expect(card).toBeHidden();
+	});
+
 	test("should show a preview's title whole, with its icon and path, whatever follows it", async ({
 		page,
 		workspace
@@ -434,12 +470,12 @@ test.describe('page previews', () => {
 		await workspace.write('trip/walk.md', `---\ntitle: ${long}\nicon: 🌄\n---\n${lines}\n`);
 		await workspace.write('trip/empty.md', `---\ntitle: ${long}, again\nicon: 🌄\n---\n`);
 		await openTitledPage(page, workspace, 'Plans', 'See [[trip/walk]] and [[trip/empty]].\n');
-		const card = page.getByRole('dialog', { name: 'Page preview' });
+		const card = page.locator('[data-page-preview]');
 		const title = card.locator('[data-preview-title]');
 		// Each of its lines whole and inside the card: nothing cut at its top or bottom, the glimpse after it
 		const isWhole = (element: Element): boolean => {
 			const own = element.getBoundingClientRect();
-			const frame = element.closest('[role="dialog"]')?.getBoundingClientRect();
+			const frame = element.closest('[data-page-preview]')?.getBoundingClientRect();
 			return (
 				frame != null &&
 				element.scrollHeight <= element.clientHeight + 1 &&

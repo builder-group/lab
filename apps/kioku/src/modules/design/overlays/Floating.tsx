@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	AnchoredCard,
 	AnchoredTooltip,
 	ArrowDownUpIcon,
 	Button,
@@ -56,6 +57,32 @@ const AnchoredTooltipDemo: React.FC = () => {
 			</ListRow>
 			{isRested && row != null ? (
 				<AnchoredTooltip anchor={row} side="right" content="The same content in several places." />
+			) : null}
+		</>
+	);
+};
+
+const AnchoredCardDemo: React.FC = () => {
+	const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+	const [isOver, setIsOver] = React.useState(false);
+	const isRested = useRested(isOver ? 'link' : null);
+	return (
+		<>
+			<Button
+				variant="link"
+				size="auto"
+				onPointerEnter={(event) => {
+					setAnchor(event.currentTarget);
+					setIsOver(true);
+				}}
+				onPointerLeave={() => setIsOver(false)}
+			>
+				Field notes
+			</Button>
+			{anchor != null ? (
+				<AnchoredCard open={isRested} anchor={anchor} className="w-(--w-menu-lg) p-4 text-sm">
+					Notes from the walk along the river, kept beside the map.
+				</AnchoredCard>
 			) : null}
 		</>
 	);
@@ -183,6 +210,12 @@ export const Floating: React.FC = () => (
 				rule="Beside a row that rests highlighted while the focus stays elsewhere, as the / menu's, the pointer passing through it"
 			>
 				<AnchoredTooltipDemo />
+			</Row>
+			<Row
+				label="AnchoredCard"
+				rule="What a link leads to, under it once the pointer rests there, above it without room below, as a page link's preview; its owner shows and holds it"
+			>
+				<AnchoredCardDemo />
 			</Row>
 		</Section>
 		<Section
