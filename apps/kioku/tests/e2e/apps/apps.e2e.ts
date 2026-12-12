@@ -1,5 +1,14 @@
 import type { FrameLocator, Page } from '@playwright/test';
-import { expect, openDatabase, openPage, sidebarTab, test, type TWorkspace } from '../test';
+import {
+	block,
+	editor,
+	expect,
+	openDatabase,
+	openPage,
+	sidebarTab,
+	test,
+	type TWorkspace
+} from '../test';
 
 /*
  * Apps in a workspace, from the playground's `.kioku/apps/`: their blocks on a page and their layouts in a view, each
@@ -100,6 +109,48 @@ test.describe('apps', () => {
 		await app.getByRole('combobox', { name: 'Habit' }).selectOption('Read');
 		await expect.poll(() => playground.read('Workouts.md')).toContain('habit: Read');
 		await expect(app.getByRole('button', { name: '2026-09-07: done' })).toBeVisible();
+	});
+
+	test("should keep an app block's YAML out of sight until Edit YAML opens it under the block, which Undo takes back", async ({
+		page,
+		playground
+	}) => {
+		// Differs from Notion, whose embeds have no source: the block is the app's UI, and its data is text only when asked
+		await page.clock.setFixedTime(TODAY);
+		await openPage(page, playground, 'Workouts', HEATMAP.replace('---\n```', '---\nBefore\n\n```'));
+		await allow(page, 'Habits');
+		const heatmap = block(page, 'example.habits.heatmap');
+		const source = heatmap.locator('pre.kioku-source-code');
+		await expect(appFrame(page, 'Habits: Habit heatmap').getByLabel('Days')).toBeVisible();
+		await expect(source).toBeHidden();
+
+		// ↓ selects it on the way past, as an embed, without opening its YAML
+		await editor(page).getByText('Before').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('ArrowDown');
+		await expect(heatmap).toHaveClass(/kioku-block-selected/);
+		await expect(source).toBeHidden();
+
+		// The block menu's Edit YAML opens it in the popover, where Enter is Done
+		await page.keyboard.press('Meta+/');
+		await page
+			.getByRole('dialog', { name: 'Block actions' })
+			.getByRole('option', { name: 'Edit YAML' })
+			.click();
+		await expect(source).toBeVisible();
+		await expect(source).toContainText('habit: Workout');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('Shift+Enter');
+		await page.keyboard.type('weeks: 4');
+		await page.keyboard.press('Enter');
+		await expect(source).toBeHidden();
+		await expect(heatmap).toHaveClass(/kioku-block-selected/);
+		await expect
+			.poll(() => playground.read('Workouts.md'))
+			.toContain('habit: Workout\nweeks: 4\n```');
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.read('Workouts.md')).not.toContain('weeks: 4');
 	});
 
 	test("should add a focus timer's minutes to its task when the time is up, each timer on a page running apart", async ({

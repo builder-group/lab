@@ -1,9 +1,18 @@
 /*
  * An app's block: its page, or the card saying what it waits for, at the page's width with Notion's room around an
- * embed. Its YAML shows above it while the caret is in it, as a diagram's code.
+ * embed. It sits flush with the text, not on an equation's padded box; its YAML opens in the popover under it that
+ * equations share (math.css), with the block's pressed fill while it is open.
  */
-.kioku-kernel .ProseMirror .kioku-app-block > .kioku-source-preview {
+.kioku-kernel .ProseMirror .kioku-source.kioku-app-block[data-source='popover'] {
+	padding-block: 0;
+}
+
+.kioku-kernel
+	.ProseMirror
+	.kioku-source.kioku-app-block[data-source='popover']
+	> .kioku-source-preview {
 	padding: 0;
+	border-radius: var(--radius-card);
 }
 
 .kioku-kernel .ProseMirror .kioku-app-source {

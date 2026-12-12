@@ -1,13 +1,26 @@
 import React from 'react';
-import { defineBlock, isBlockIcon, type TBlockDefinition, type TBlockPartProps } from '../../spec';
+import { Button } from '@/components';
+import {
+	defineBlock,
+	isBlockIcon,
+	useBlockAction,
+	type TBlockAction,
+	type TBlockDefinition,
+	type TBlockPartProps
+} from '../../spec';
 
 /*
  * An app's block, ```` ```example.habits.heatmap@1 ```` with a YAML body: a code fence whose language is the block's
  * identity, which every other reader keeps as code (body spec 9.6). Its spec is made from the app's manifest, so the
  * `/` menu, Turn into and agents learn it as they learn a built-in; its view is the apps module's frame, through the
- * host's `apps` capability. The YAML shows above the frame while the caret is in it, as a diagram's code does. The
- * block's anchor names this one block, so an app keeps state for it alone, see docs/apps.md.
+ * host's `apps` capability. The block is the app's own UI: a click selects it, as an embed in Notion, and its YAML opens
+ * only when asked, from Edit YAML in its block menu or Enter on the selected block, in a popover under it as an
+ * equation's TeX does, where Enter is Done and Shift+Enter a new line. The block's anchor names this one block, so an
+ * app keeps state for it alone, see docs/apps.md.
  */
+
+/** Edit YAML, the block menu's way to the block's data as text */
+const EDIT_YAML: TBlockAction = { id: 'edit-yaml', label: 'Edit YAML', icon: 'code' };
 
 /** An app's block as its manifest declares it, the data `appBlock` makes a spec of */
 export interface TAppBlockEntry {
@@ -42,6 +55,7 @@ export function appBlock(entry: TAppBlockEntry): TBlockDefinition {
 		markdown: { code: entry.name, owner: entry.app, version: entry.version },
 		content: { code: true },
 		attrs: { info: { type: 'string', default: identity } },
+		actions: [EDIT_YAML],
 		group: entry.appName,
 		slash: [
 			{
@@ -54,6 +68,7 @@ export function appBlock(entry: TAppBlockEntry): TBlockDefinition {
 		view: {
 			className: 'kioku-source kioku-app-block',
 			preview: Part,
+			source: 'popover',
 			handle: { top: ':scope' }
 		}
 	});
@@ -73,9 +88,11 @@ export const missingApp = defineBlock({
 	markdown: { code: '*', owner: '*' },
 	content: { code: true },
 	attrs: { info: { type: 'string' } },
+	actions: [EDIT_YAML],
 	view: {
 		className: 'kioku-source kioku-app-block',
 		preview: (props) => <AppPart {...props} height={null} />,
+		source: 'popover',
 		handle: { top: ':scope' }
 	}
 });
@@ -87,6 +104,7 @@ const AppPart: React.FC<TBlockPartProps & { height: number | null }> = (props) =
 		source,
 		setSource,
 		edit,
+		select,
 		isSelected,
 		pagePath,
 		readOnly,
@@ -97,21 +115,61 @@ const AppPart: React.FC<TBlockPartProps & { height: number | null }> = (props) =
 	const references = host.references;
 	const Block = host.apps?.Block;
 	const identity = String(attrs['info'] ?? '').split(/\s+/)[0] ?? '';
+	const rootRef = React.useRef<HTMLDivElement>(null);
+	useBlockAction(rootRef, (id) => {
+		if (id !== EDIT_YAML.id || readOnly) {
+			return false;
+		}
+		edit();
+		return true;
+	});
+	// A click on the block selects it, as on an embed, rather than opening its YAML as the preview's click would; a
+	// click in the app's own frame never reaches the page
+	React.useEffect(() => {
+		const element = rootRef.current;
+		if (element == null) {
+			return;
+		}
+		const onMouseDown = (event: MouseEvent): void => {
+			const target = event.target as HTMLElement;
+			if (event.button !== 0 || target.closest('button, a, input, select, textarea') != null) {
+				return;
+			}
+			event.stopPropagation();
+			event.preventDefault();
+			select();
+		};
+		element.addEventListener('mousedown', onMouseDown);
+		return () => element.removeEventListener('mousedown', onMouseDown);
+	}, [select]);
 	if (Block == null) {
 		return <pre className="kioku-app-source">{source}</pre>;
 	}
 	return (
-		<Block
-			identity={identity}
-			source={source}
-			onSourceChange={setSource}
-			onEdit={edit}
-			isSelected={isSelected}
-			pagePath={pagePath}
-			readOnly={readOnly}
-			height={height}
-			anchor={anchor}
-			anchored={references != null && !readOnly ? () => references.anchor(place) : null}
-		/>
+		<div ref={rootRef} className="kioku-app-part">
+			<Block
+				identity={identity}
+				source={source}
+				onSourceChange={setSource}
+				onEdit={edit}
+				isSelected={isSelected}
+				pagePath={pagePath}
+				readOnly={readOnly}
+				height={height}
+				anchor={anchor}
+				anchored={references != null && !readOnly ? () => references.anchor(place) : null}
+			/>
+			{!readOnly ? (
+				<Button
+					variant="default"
+					intent="primary"
+					className="kioku-source-done"
+					onMouseDown={(event) => event.preventDefault()}
+					onClick={select}
+				>
+					Done ↵
+				</Button>
+			) : null}
+		</div>
 	);
 };
